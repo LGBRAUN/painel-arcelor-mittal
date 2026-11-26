@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel — Custos Evitados | Arcelor Mittal</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+:root{
+  --bg-primary:#F7F5F2;
+  --bg-card:#ffffff;
+  --bg-header-1:#232527;
+  --bg-header-2:#B23E12;
+  --bg-header-3:#F15A22;
+  --text-primary:#26282A;
+  --text-secondary:#66686B;
+  --text-on-dark:#ffffff;
+  --color-1:#F15A22;
+  --color-2:#F58220;
+  --color-3:#F9A26B;
+  --color-4:#B23E12;
+  --color-5:#FBD3BC;
+  --color-6:#58595B;
+  --positive:#2E8B57;
+  --negative:#D9534F;
+  --neutral:#5C7787;
+  --gap:18px;
+  --radius:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  line-height:1.5;
+}
+.dashboard-container{max-width:1380px;margin:0 auto;padding:20px;}
+.dashboard-header{
+  background:linear-gradient(120deg,var(--bg-header-1) 0%,var(--bg-header-2) 60%,var(--bg-header-3) 100%);
+  color:var(--text-on-dark);
+  padding:24px 28px;
+  border-radius:var(--radius);
+  margin-bottom:var(--gap);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:16px;
+  box-shadow:0 4px 14px rgba(35,37,39,0.18);
+}
+.dashboard-header h1{font-size:21px;font-weight:700;letter-spacing:.2px;}
+.dashboard-header .subtitle{font-size:13px;opacity:.88;margin-top:4px;font-weight:400;}
+.filters{display:flex;align-items:center;gap:10px;}
+.filters label{font-size:12px;opacity:.85;}
+.filters select{
+  padding:8px 14px;border-radius:8px;border:none;background:rgba(255,255,255,.16);
+  color:#fff;font-size:13px;font-weight:600;cursor:pointer;
+  border:1px solid rgba(255,255,255,.35);
+}
+.filters select option{color:#26282A;}
+.filters.light label{opacity:1;color:var(--text-secondary);}
+.filters.light select{
+  background:#FDF9F5;color:var(--text-primary);border:1px solid #E9D8CA;
+}
+.table-section-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:12px;}
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--gap);margin-bottom:var(--gap);}
+.kpi-card{
+  background:var(--bg-card);border-radius:var(--radius);padding:20px 22px;
+  box-shadow:0 1px 4px rgba(35,37,39,0.08);
+  border-left:4px solid var(--color-1);
+}
+.kpi-card.alt{border-left-color:var(--color-2);}
+.kpi-card.alt2{border-left-color:var(--color-4);}
+.kpi-card.alt3{border-left-color:var(--color-6);}
+.kpi-card.alt4{border-left-color:var(--color-5);}
+.kpi-label{font-size:12.5px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;font-weight:600;}
+.kpi-value{font-size:30px;font-weight:800;color:var(--text-primary);margin-bottom:4px;}
+.kpi-sub{font-size:12.5px;font-weight:600;}
+.kpi-sub.positive{color:var(--positive);}
+.kpi-sub.negative{color:var(--negative);}
+.kpi-sub.neutral{color:var(--neutral);font-weight:500;}
+.chart-row{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--gap);margin-bottom:var(--gap);}
+.chart-row.second{grid-template-columns:1fr 1fr;}
+.chart-row.third{grid-template-columns:1fr;}
+.chart-container{
+  background:var(--bg-card);border-radius:var(--radius);padding:18px 20px 12px;
+  box-shadow:0 1px 4px rgba(35,37,39,0.08);
+  position:relative;
+}
+.chart-title{font-size:14.5px;font-weight:700;color:var(--text-primary);margin-bottom:4px;padding-right:30px;}
+.chart-subtitle{font-size:12px;color:var(--text-secondary);margin-bottom:10px;}
+.chart-wrap{position:relative;height:300px;}
+.chart-wrap.tall{height:340px;}
+.chart-wrap.xtall{height:420px;}
+.chart-filter-inline{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+.chart-filter-inline label{font-size:12px;color:var(--text-secondary);}
+.chart-filter-inline select{
+  padding:6px 10px;border-radius:8px;border:1px solid #E9D8CA;
+  font-size:12.5px;color:var(--text-primary);background:#FDF9F5;cursor:pointer;
+}
+.modal-overlay{
+  display:none; position:fixed; inset:0; background:rgba(35,37,39,.55);
+  z-index:1000; align-items:center; justify-content:center; padding:24px;
+}
+.modal-overlay.active{display:flex;}
+.modal-content{
+  background:#fff; border-radius:var(--radius); padding:22px 24px;
+  max-width:1100px; width:100%; max-height:90vh;
+  display:flex; flex-direction:column;
+  box-shadow:0 10px 40px rgba(0,0,0,.25);
+}
+.modal-header{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:14px; flex-wrap:wrap;}
+.modal-header-text{flex:1; min-width:200px;}
+.modal-controls{display:flex; align-items:center; gap:4px; flex-wrap:wrap;}
+.modal-controls label{font-size:12px; color:var(--text-secondary);}
+.modal-controls select{
+  padding:7px 12px; border-radius:8px; border:1px solid #E9D8CA;
+  font-size:13px; color:var(--text-primary); background:#FDF9F5; cursor:pointer;
+}
+.modal-close{
+  background:none; border:none; font-size:20px; line-height:1; cursor:pointer;
+  color:var(--text-secondary); padding:4px 10px; border-radius:6px;
+}
+.modal-close:hover{background:#FDEDEC; color:var(--negative);}
+.modal-chart-wrap{position:relative; flex:1; min-height:380px;}
+.dh-block{background:linear-gradient(160deg,#FDEEE4 0%,#FEF8F3 100%);border:1px solid #F3DCC9;border-radius:16px;padding:20px;margin-bottom:var(--gap);}
+.dh-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:14px;}
+.dh-head h2{font-size:19px;font-weight:800;color:var(--bg-header-1);}
+.dh-badge{display:inline-block;background:var(--bg-header-1);color:#fff;border-radius:20px;padding:4px 12px;font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.dh-sub{font-size:12.5px;color:var(--text-secondary);margin-top:3px;}
+.dh-kpis{display:flex;gap:10px;flex-wrap:wrap;}
+.dh-kpi{background:#fff;border:1px solid #EBDACB;border-radius:10px;padding:10px 16px;display:flex;flex-direction:column;min-width:120px;}
+.dh-kpi-l{font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.6px;font-weight:700;}
+.dh-kpi-v{font-size:20px;font-weight:800;color:var(--bg-header-2);}
+.dh-kpi-v.neg{color:#2E8B57;}
+.dh-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:var(--gap);margin-bottom:var(--gap);}
+@media (max-width:900px){.dh-grid{grid-template-columns:1fr;}}
+.tag-hc{display:inline-block;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700;background:#FDEEE4;color:#B23E12;}
+.tag-ct{display:inline-block;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700;background:#F3F0FA;color:#6B54A8;}
+.tag-re{display:inline-block;border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700;background:#FDECEA;color:#D9534F;}
+.dashboard-footer{
+  text-align:center;font-size:12px;color:var(--text-secondary);padding:14px 10px 22px;
+}
+@media (max-width:900px){
+  .chart-row,.chart-row.second{grid-template-columns:1fr;}
+}
+.dh-kpi-sub{display:block;font-size:10px;color:#6B7F8C;margin-top:2px;letter-spacing:.3px;}
+.kpi-card.alt4{border-top:3px solid #58595B;}
+.exec-box{background:#fff;border-left:4px solid #2E8B57;border-radius:var(--radius);box-shadow:0 1px 4px rgba(35,37,39,0.08);padding:16px 20px;margin-bottom:var(--gap);font-size:13.5px;line-height:1.7;}
+.exec-box b{color:#26282A;}
+.grid2{display:grid;grid-template-columns:1fr 1.5fr;gap:var(--gap);margin-bottom:var(--gap);}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr;}}
+.grid2 .chart-container{margin-bottom:0;}
+.nd-block{background:linear-gradient(160deg,#FBF1E7 0%,#FEFAF5 100%);border:1px solid #F0D9BE;border-radius:16px;padding:20px;margin-bottom:var(--gap);}
+.nd-badge{display:inline-block;background:#26282A;color:#fff;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:5px 14px;border-radius:999px;margin-bottom:8px;}
+table.det{width:100%;border-collapse:collapse;font-size:13px;}
+table.det thead th{text-align:left;padding:9px 12px;background:#FBF2EC;color:var(--text-secondary);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;font-weight:700;border-bottom:2px solid var(--color-5);white-space:nowrap;}
+table.det tbody td{padding:8px 12px;border-bottom:1px solid #F2EBE4;white-space:nowrap;}
+table.det .num{text-align:right;font-variant-numeric:tabular-nums;}
+table.det .ctr{text-align:center;}
+table.det tfoot td{padding:9px 12px;background:#F8F0E9;font-weight:800;}
+
+.expand-btn{position:absolute;top:6px;right:6px;z-index:5;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:#F2FAFD;border:1px solid #E1EFF5;border-radius:7px;color:var(--color-1);cursor:pointer;font-size:14px;line-height:1;padding:0;}
+.expand-btn:hover{background:var(--color-1);color:#fff;border-color:var(--color-1);}
+#ce-modal{z-index:1001;}
+.modal-content.xl{max-width:1300px;}
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+
+  <header class="dashboard-header">
+    <div>
+      <h1>Custos Evitados — Arcelor Mittal</h1>
+      <div class="subtitle">Visão executiva · Atuação da auditoria e resultados · Jan–Nov/2026</div>
+    </div>
+    <div class="filters">
+      <label for="g-op">Operadora:</label>
+      <select id="g-op" onchange="setGlobalOp(this.value)"></select>
+      <label for="g-month">Mês:</label>
+      <select id="g-month" onchange="setGlobalMes(this.value)"></select>
+    </div>
+  </header>
+
+  <section class="kpi-row">
+    <div class="kpi-card"><div class="kpi-label">Custo Total Evitado</div><div class="kpi-value" id="k-total">—</div><div class="kpi-sub positive" id="k-total-sub">Jan–Nov/2026 · 3 frentes: desospitalização, negativas de diárias e glosas de faturamento</div></div>
+    <div class="kpi-card alt"><div class="kpi-label">Desospitalização</div><div class="kpi-value" id="k-des">—</div><div class="kpi-sub" id="k-des-sub"></div></div>
+    <div class="kpi-card alt2"><div class="kpi-label">Negativas de Prorrogação de Diárias</div><div class="kpi-value" id="k-dia">—</div><div class="kpi-sub" id="k-dia-sub"></div></div>
+    <div class="kpi-card alt3"><div class="kpi-label">Diárias Evitadas no Total</div><div class="kpi-value" id="k-qtd">—</div><div class="kpi-sub" id="k-qtd-sub"></div></div>
+    <div class="kpi-card alt4"><div class="kpi-label">Glosas no Faturamento</div><div class="kpi-value" id="k-fat">—</div><div class="kpi-sub" id="k-fat-sub"></div></div>
+  </section>
+
+  <div class="exec-box" id="exec-box"></div>
+
+  <div class="grid2">
+    <section class="chart-container">
+      <div class="chart-title" style="text-transform:uppercase;">Composição do Custo Evitado</div>
+      <div class="chart-subtitle" id="comp-sub">Participação de cada frente · Jan–Nov/2026</div>
+      <div class="chart-wrap"><button class="expand-btn" title="Expandir" aria-label="Expandir" onclick="expandChart('comp')">⤢</button><canvas id="c-comp"></canvas></div>
+    </section>
+    <section class="chart-container">
+      <div class="chart-title" style="text-transform:uppercase;">Custo Evitado por Mês</div>
+      <div class="chart-subtitle">Barras empilhadas por frente · linha = acumulado no ano</div>
+      <div class="chart-wrap"><button class="expand-btn" title="Expandir" aria-label="Expandir" onclick="expandChart('mes')">⤢</button><canvas id="c-mes"></canvas></div>
+    </section>
+  </div>
+
+  <section class="dh-block">
+    <div class="dh-head">
+      <div>
+        <div class="dh-badge">Desospitalização</div>
+        <h2>Clínica de Transição e Home Care</h2>
+        <div class="dh-sub">Jan–Nov/2026</div>
+      </div>
+      <div class="dh-kpis">
+        <div class="dh-kpi"><span class="dh-kpi-l">Desospitalizações</span><span class="dh-kpi-v" id="dh-total"></span></div>
+        <div class="dh-kpi"><span class="dh-kpi-l">Home Care</span><span class="dh-kpi-v" id="dh-hc"></span></div>
+        <div class="dh-kpi"><span class="dh-kpi-l">Clínica de Transição</span><span class="dh-kpi-v" id="dh-ct"></span></div>
+        <div class="dh-kpi"><span class="dh-kpi-l">Diárias Evitadas</span><span class="dh-kpi-v neg" id="dh-diarias"></span></div>
+        <div class="dh-kpi"><span class="dh-kpi-l">Custo Estimado Evitado</span><span class="dh-kpi-v neg" id="dh-custo"></span></div>
+      </div>
+    </div>
+    <div class="chart-container">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+        <div>
+          <div class="chart-title">Diárias Evitadas por Mês</div>
+          <div class="chart-subtitle" id="dh-chart-sub">Barras = diárias evitadas · linha = custo evitado (R$) · clique na barra do mês para ver os casos</div>
+        </div>
+        <div class="filters light">
+          <label for="dh-op">Operadora:</label>
+          <select id="dh-op" onchange="renderDesosp()"></select>
+          <label for="dh-month">Mês:</label>
+          <select id="dh-month" onchange="renderDesosp()"></select>
+        </div>
+      </div>
+      <div class="chart-wrap tall"><button class="expand-btn" title="Expandir" aria-label="Expandir" onclick="expandChart('desosp')">⤢</button><canvas id="chart-desosp"></canvas></div>
+    </div>
+  </section>
+
+  <section class="chart-container" style="margin-bottom:var(--gap);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+      <div>
+        <div class="chart-title" style="text-transform:uppercase;">Monitoramento da Auditoria — Visão Geral do Período</div>
+        <div class="chart-subtitle">Barras laranja = visitas realizadas no mês · barras cinza = pacientes monitorados no mês · linha = visitas acumuladas no ano · Arcelor + Funssest</div>
+      </div>
+      <div class="dh-kpis">
+        <div class="dh-kpi"><span class="dh-kpi-l">Pacientes Monitorados</span><span class="dh-kpi-v" id="mv-pac"></span></div>
+        <div class="dh-kpi"><span class="dh-kpi-l">Visitas Realizadas</span><span class="dh-kpi-v" id="mv-vis"></span></div>
+      </div>
+    </div>
+    <div class="filters light" style="justify-content:flex-end;margin:8px 0 2px;">
+      <label for="mv-op">Operadora:</label>
+      <select id="mv-op" onchange="renderMv()"></select>
+      <label for="mv-month">Mês:</label>
+      <select id="mv-month" onchange="renderMv()"></select>
+    </div>
+    <div class="chart-wrap tall"><button class="expand-btn" title="Expandir" aria-label="Expandir" onclick="expandChart('mv')">⤢</button><canvas id="chart-mv"></canvas></div>
+  </section>
+
+  <section class="nd-block">
+    <div class="dh-head">
+      <div>
+        <div class="nd-badge">Análise de Diárias</div>
+        <h2>Negativas de Prorrogação de Diárias</h2>
+        <div class="dh-sub">Jan–Nov/2026 · análises do portal + glosas diretas (planilha de conferência) · Arcelor + Funssest</div>
+      </div>
+      <div class="dh-kpis">
+        <div class="dh-kpi"><span class="dh-kpi-l">Diárias Negadas</span><span class="dh-kpi-v" id="nd-negadas"></span><span class="dh-kpi-sub">prorrogação não autorizada / alta da UTI convertida</span></div>
+        <div class="dh-kpi"><span class="dh-kpi-l">Custo Evitado</span><span class="dh-kpi-v neg" id="nd-custo"></span><span class="dh-kpi-sub">Jan–Nov/2026</span></div>
+      </div>
+    </div>
+    <div class="chart-container">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+        <div>
+          <div class="chart-title">Diárias Negadas por Mês</div>
+          <div class="chart-subtitle" id="nd-chart-sub">Quantidade de diárias negadas, mês a mês · clique na barra para ver os casos</div>
+        </div>
+        <div class="filters light">
+          <label for="nd-month">Mês:</label>
+          <select id="nd-month" onchange="renderNeg(this.value)"></select>
+        </div>
+      </div>
+      <div class="chart-wrap tall"><button class="expand-btn" title="Expandir" aria-label="Expandir" onclick="expandChart('neg')">⤢</button><canvas id="chart-neg"></canvas></div>
+    </div>
+  </section>
+
+  <section class="chart-container" style="margin-bottom:var(--gap);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+      <div>
+        <div class="chart-title" style="text-transform:uppercase;">Faturamento — Auditoria de Contas</div>
+        <div class="chart-subtitle">Barras: valor cobrado (cinza) e valor liberado (verde) · linha laranja (eixo direito) = glosa (custo evitado) · ao filtrar, o cabeçalho do painel se ajusta · clique na barra para filtrar o mês</div>
+      </div>
+      <div class="filters light">
+        <label for="fat-op">Operadora:</label>
+        <select id="fat-op" onchange="renderFat()"></select>
+        <label for="fat-cat">Categoria:</label>
+        <select id="fat-cat" onchange="renderFat()"></select>
+        <label for="fat-month">Mês:</label>
+        <select id="fat-month" onchange="renderFat()"></select>
+      </div>
+    </div>
+    <div class="dh-kpis" style="margin:10px 0 4px;">
+      <div class="dh-kpi"><span class="dh-kpi-l">Contas Auditadas</span><span class="dh-kpi-v" id="fat-contas"></span></div>
+      <div class="dh-kpi"><span class="dh-kpi-l">Valor Cobrado</span><span class="dh-kpi-v" id="fat-cobrado"></span></div>
+      <div class="dh-kpi"><span class="dh-kpi-l">Valor Liberado</span><span class="dh-kpi-v" id="fat-liberado"></span></div>
+      <div class="dh-kpi"><span class="dh-kpi-l">Glosa — Custo Evitado</span><span class="dh-kpi-v neg" id="fat-glosa"></span></div>
+      <div class="dh-kpi"><span class="dh-kpi-l">% de Glosa</span><span class="dh-kpi-v" id="fat-pct"></span></div>
+    </div>
+    <div class="chart-wrap tall"><button class="expand-btn" title="Expandir" aria-label="Expandir" onclick="expandChart('fat')">⤢</button><canvas id="chart-fat"></canvas></div>
+  </section>
+
+  <div class="modal-overlay" id="ce-modal" onclick="if(event.target===this) fecharCE()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <div class="modal-title" id="ce-title" style="font-size:16px;font-weight:800;"></div>
+          <div class="chart-subtitle" id="ce-sub" style="margin-bottom:0;"></div>
+        </div>
+        <button class="modal-close" title="Fechar" onclick="fecharCE()">✕</button>
+      </div>
+      <div style="overflow:auto;flex:1;" id="ce-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="xp-modal" onclick="if(event.target===this) fecharXP()">
+    <div class="modal-content xl">
+      <div class="modal-header">
+        <div class="modal-header-text">
+          <div class="modal-title" id="xp-title" style="font-size:16px;font-weight:800;"></div>
+          <div class="chart-subtitle" id="xp-sub" style="margin-bottom:0;">Jan–Nov/2026 · Arcelor Mittal e Funssest</div>
+        </div>
+        <button class="modal-close" title="Fechar" onclick="fecharXP()">✕</button>
+      </div>
+      <div class="modal-chart-wrap"><canvas id="xp-canvas"></canvas></div>
+    </div>
+  </div>
+
+  <div class="dashboard-footer">
+    Fonte: Portal ESSENCIAL Auditoria + planilha de conferência de glosas diretas — convênios ARCELOR MITTAL e FUNSSEST, Jan a Nov/2026 (dados até 26/11/2026). Diárias valoradas pela parametrização de diárias do portal.
+  </div>
+</div>
+
+<script>
+const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov'];
+const MES_LBL=MESES.map(m=>m+'/26');
+const OPN={'2':'Arcelor Mittal','3':'Funssest'};
+// NEG: [mesIdx, 'dd/mm', paciente, hospital, op(2|3), indicacao(1 alta hosp|2 alta UTI), origem('N' fluxo portal|'D' glosa direta), valor]
+const NEG=[[0, "01/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "02/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "03/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "04/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "05/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "06/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "06/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "07/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "07/01", "Max Mauro Ferreira", "Santa Rita", 2, 2, "D", 3150.7], [0, "07/01", "Daiane Campim Pereira Santos", "Metropolitano", 3, 1, "D", 1999.99], [0, "08/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "08/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "08/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "08/01", "Jocenilda Carvalho Rocha Dos Santos", "Metropolitano", 2, 1, "D", 1999.99], [0, "09/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "09/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "09/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "09/01", "Matheus Henrique Machado Morais", "Praia da Costa", 2, 2, "D", 1365.17], [0, "10/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "10/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "10/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "10/01", "Rosangela Maria Do Amaral Da Silva", "Vitória Apart", 2, 2, "D", 1540.99], [0, "11/01", "Lucia Cassim Viana", "Meridional", 2, 2, "D", 3460.94], [0, "11/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "11/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "11/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "12/01", "Lucia Cassim Viana", "Meridional", 2, 2, "D", 3460.94], [0, "12/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "12/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "12/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "13/01", "Lucia Cassim Viana", "Meridional", 2, 2, "D", 3460.94], [0, "13/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "13/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "13/01", "Viviele Rodrigues Carvalho", "Vitória Apart", 2, 1, "D", 1909.76], [0, "13/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "13/01", "Thierry Luiz De Souza", "Metropolitano", 2, 1, "D", 1999.99], [0, "14/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "14/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 2, "D", 1540.99], [0, "14/01", "Adelita Moreira Dos Santos", "Vitória Apart", 3, 2, "D", 1540.99], [0, "14/01", "Viviele Rodrigues Carvalho", "Vitória Apart", 2, 1, "D", 1909.76], [0, "14/01", "Patrick Effgen Nascimento", "Vitória Apart", 2, 2, "D", 1540.99], [0, "14/01", "Thierry Luiz De Souza", "Metropolitano", 2, 1, "D", 1999.99], [0, "15/01", "Jonathan Danyel Ribeiro Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [0, "15/01", "Sebastiao Luiz Lopes", "Vitória Apart", 3, 1, "D", 1909.76], [0, "15/01", "Engracia Cordeiro Herculano", "Vitória Apart", 3, 2, "D", 1540.99], [0, "15/01", "Adelita Moreira Dos Santos", "Vitória Apart", 3, 2, "D", 1540.99], [0, "15/01", "Viviele Rodrigues Carvalho", "Vitória Apart", 2, 1, "D", 1909.76], [0, "16/01", "Adelita Moreira Dos Santos", "Vitória Apart", 3, 2, "D", 1540.99], [0, "16/01", "Vitor Cunha Miguel", "Metropolitano", 2, 1, "D", 1999.99], [0, "17/01", "Adelita Moreira Dos Santos", "Vitória Apart", 3, 2, "D", 1540.99], [0, "17/01", "Vanila Stelyana Fernandes Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [0, "17/01", "Vitor Cunha Miguel", "Metropolitano", 2, 1, "D", 1999.99], [0, "18/01", "Rn Ananda Elaide Da Cunha Feu", "Vitória Apart", 2, 2, "D", 1540.99], [0, "18/01", "Rafaela Carvalho Santorio", "Meridional", 2, 2, "D", 3460.94], [0, "18/01", "Vanila Stelyana Fernandes Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [0, "19/01", "Rn Ananda Elaide Da Cunha Feu", "Vitória Apart", 2, 2, "D", 1540.99], [0, "19/01", "Jose Boaventura Colodetti", "Santa Rita", 3, 2, "D", 3150.7], [0, "19/01", "Rafaela Carvalho Santorio", "Meridional", 2, 2, "D", 3460.94], [0, "19/01", "Vanila Stelyana Fernandes Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [0, "20/01", "Wagner Belarmino Azzari", "Meridional", 2, 1, "D", 2268.25], [0, "20/01", "Carlos Fernando De Oliveira Dos Santos", "Metropolitano", 2, 1, "D", 1999.99], [0, "20/01", "Diego Gianordoli Moura", "Metropolitano", 2, 1, "D", 5605.87], [0, "21/01", "Rn Rebeca Leitao Saib Loyola Portes", "Santa Rita", 2, 2, "D", 3150.7], [0, "22/01", "Rn Rebeca Leitao Saib Loyola Portes", "Santa Rita", 2, 2, "D", 3150.7], [0, "24/01", "Roberto Santana Dos Santos De Oliveira", "Vitória Apart", 2, 2, "D", 1540.99], [0, "29/01", "Tania Maria Charille Schultz", "Metropolitano", 3, 1, "D", 1999.99], [0, "29/01", "Davi Zani De Souza", "Metropolitano", 2, 2, "D", 3605.88], [0, "30/01", "Theo Da Silva Novais", "Metropolitano", 2, 2, "D", 3605.88], [0, "31/01", "Theo Da Silva Novais", "Metropolitano", 2, 1, "D", 5605.87], [1, "01/02", "Paola Goncalves Nogueira", "Vitória Apart", 2, 1, "D", 1909.76], [1, "02/02", "Jose Carlos Christo Da Silva", "Santa Rita", 3, 2, "D", 3150.7], [1, "02/02", "Delza Maria Teixeira Da Silva", "Santa Rita", 3, 2, "D", 3150.7], [1, "03/02", "Jose Carlos Christo Da Silva", "Santa Rita", 3, 2, "D", 3150.7], [1, "03/02", "Arthur Klippeler Deorce", "Metropolitano", 2, 1, "D", 1999.99], [1, "04/02", "Jose Carlos Christo Da Silva", "Santa Rita", 3, 2, "D", 3150.7], [1, "04/02", "Arthur Klippeler Deorce", "Metropolitano", 2, 1, "D", 1999.99], [1, "04/02", "Julio Cesar Da Silva Nunes", "Metropolitano", 2, 2, "D", 3605.88], [1, "04/02", "Thaisnara Paula Nunes", "Metropolitano", 2, 2, "D", 3605.88], [1, "05/02", "Julio Cesar Da Silva Nunes", "Metropolitano", 2, 2, "D", 3605.88], [1, "05/02", "Amanda Mattos Godoy Valente", "Metropolitano", 2, 2, "D", 3605.88], [1, "05/02", "Thaisnara Paula Nunes", "Metropolitano", 2, 2, "D", 3605.88], [1, "06/02", "Valquiria De Oliveira Silva", "Metropolitano", 3, 2, "D", 3605.88], [1, "06/02", "Amanda Mattos Godoy Valente", "Metropolitano", 2, 1, "D", 5605.87], [1, "06/02", "Luiz Carlos Favaro Zanoni", "Metropolitano", 2, 1, "D", 1999.99], [1, "06/02", "Ana Celia Da Silva Rigamonte", "Metropolitano", 2, 2, "D", 3605.88], [1, "07/02", "Luiz Carlos Favaro Zanoni", "Metropolitano", 2, 1, "D", 1999.99], [1, "07/02", "Ana Celia Da Silva Rigamonte", "Metropolitano", 2, 1, "D", 5605.87], [1, "08/02", "Ana Celia Da Silva Rigamonte", "Metropolitano", 2, 1, "D", 5605.87], [1, "10/02", "Thaisnara Paula Nunes", "Metropolitano", 2, 1, "D", 1999.99], [1, "10/02", "Eleana Sueli Stork Dos Santos", "Metropolitano", 3, 1, "D", 1999.99], [1, "11/02", "Eleana Sueli Stork Dos Santos", "Metropolitano", 3, 1, "D", 1999.99], [1, "11/02", "Josias Do Nascimento Rocha", "Metropolitano", 2, 2, "D", 3605.88], [1, "12/02", "Josias Do Nascimento Rocha", "Metropolitano", 2, 1, "D", 1999.99], [1, "13/02", "Jose Valentim Effgen", "Metropolitano", 3, 2, "D", 3605.88], [1, "14/02", "Jose Valentim Effgen", "Metropolitano", 3, 2, "D", 3605.88], [1, "15/02", "Jose Valentim Effgen", "Metropolitano", 3, 2, "D", 3605.88], [1, "16/02", "Jose Valentim Effgen", "Metropolitano", 3, 2, "D", 3605.88], [1, "17/02", "Jose Valentim Effgen", "Metropolitano", 3, 2, "D", 3605.88], [1, "18/02", "Jose Valentim Effgen", "Metropolitano", 3, 2, "D", 3605.88], [1, "19/02", "Jose Valentim Effgen", "Metropolitano", 3, 2, "D", 3605.88], [1, "25/02", "Luciano Ornela Lucio Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [1, "26/02", "Vitoria Goncalves Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [1, "27/02", "Adelita Moreira Dos Santos", "Santa Ursula", 3, 1, "D", 1572.87], [1, "27/02", "Vitoria Goncalves Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [1, "28/02", "Ana Maria Batista Baiocco", "Santa Rita", 3, 2, "D", 3150.7], [1, "28/02", "Vitoria Goncalves Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [2, "01/03", "Vitoria Goncalves Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [2, "02/03", "Carlos Fernando De Oliveira Octavio", "Vitória Apart", 2, 2, "D", 1540.99], [2, "02/03", "Saulo Coutinho Machado", "Praia da Costa", 2, 1, "D", 2973.49], [2, "03/03", "Carlos Fernando De Oliveira Octavio", "Vitória Apart", 2, 2, "D", 1540.99], [2, "03/03", "Saulo Coutinho Machado", "Praia da Costa", 2, 1, "D", 1608.32], [2, "03/03", "Michelle Rodrigues", "Metropolitano", 2, 1, "D", 1999.99], [2, "03/03", "Adelson Campo Ferrarini", "Metropolitano", 3, 1, "D", 1999.99], [2, "04/03", "Carlos Fernando De Oliveira Octavio", "Vitória Apart", 2, 2, "D", 1540.99], [2, "04/03", "Saulo Coutinho Machado", "Praia da Costa", 2, 1, "D", 1608.32], [2, "04/03", "Michelle Rodrigues", "Metropolitano", 2, 1, "D", 1999.99], [2, "04/03", "Adelson Campo Ferrarini", "Metropolitano", 3, 1, "D", 1999.99], [2, "05/03", "Saulo Coutinho Machado", "Praia da Costa", 2, 1, "D", 1608.32], [2, "05/03", "Natiely Alvarenga Soares Bosco", "Santa Rita", 2, 1, "D", 1483.97], [2, "05/03", "Rn Rayele Ferreira Marques", "Metropolitano", 2, 2, "D", 3605.88], [2, "05/03", "Michelle Rodrigues", "Metropolitano", 2, 1, "D", 1999.99], [2, "06/03", "Rn Rayele Ferreira Marques", "Metropolitano", 2, 2, "D", 3605.88], [2, "09/03", "Jason Pevidor Dias", "Praia da Costa", 2, 1, "D", 1608.32], [2, "09/03", "Lucimar Da Silva Santos", "Metropolitano", 2, 2, "D", 3605.88], [2, "10/03", "Jason Pevidor Dias", "Praia da Costa", 2, 1, "D", 1608.32], [2, "10/03", "Livia Praxedes Monteiro Borges Souza", "Vitória Apart", 2, 2, "D", 1540.99], [2, "10/03", "Lucimar Da Silva Santos", "Metropolitano", 2, 2, "D", 3605.88], [2, "11/03", "Nelson Goncalves Dos Santos", "Vitória Apart", 3, 1, "D", 1909.76], [2, "11/03", "Olga Bragatto Do Nascimento", "HVV", 3, 2, "D", 984.47], [2, "13/03", "Iracyara Da Silva Santos", "Vitória Apart", 3, 2, "D", 1540.99], [2, "14/03", "Iracyara Da Silva Santos", "Vitória Apart", 3, 2, "D", 1540.99], [2, "14/03", "Feres Kemil Tao", "Metropolitano", 3, 2, "D", 3605.88], [2, "15/03", "Iracyara Da Silva Santos", "Vitória Apart", 3, 2, "D", 1540.99], [2, "15/03", "Jorge Cavalcanti", "Santa Rita", 3, 1, "D", 1483.97], [2, "15/03", "Feres Kemil Tao", "Metropolitano", 3, 2, "D", 3605.88], [2, "16/03", "Iracyara Da Silva Santos", "Vitória Apart", 3, 2, "D", 1540.99], [2, "16/03", "Lauro Noe Filho", "Santa Rita", 3, 2, "D", 3150.7], [2, "16/03", "Feres Kemil Tao", "Metropolitano", 3, 2, "D", 3605.88], [2, "17/03", "Iracyara Da Silva Santos", "Vitória Apart", 3, 2, "D", 1540.99], [2, "17/03", "Lauro Noe Filho", "Santa Rita", 3, 2, "D", 3150.7], [2, "17/03", "Feres Kemil Tao", "Metropolitano", 3, 2, "D", 3605.88], [2, "19/03", "Jamilly Vitoria Torres Loureiro", "Metropolitano", 2, 1, "D", 1999.99], [2, "20/03", "Luiz Carlos Teixeira Storni", "Santa Rita", 3, 1, "D", 1483.97], [2, "20/03", "Norma Linhares De Oliveira Barcelos", "Metropolitano", 3, 2, "D", 3605.88], [2, "20/03", "Feres Kemil Tao", "Metropolitano", 3, 2, "D", 3605.88], [2, "20/03", "Mariana Paula Ferreira", "Metropolitano", 2, 1, "D", 1999.99], [2, "20/03", "Jamilly Vitoria Torres Loureiro", "Metropolitano", 2, 1, "D", 1999.99], [2, "21/03", "Luiz Carlos Teixeira Storni", "Santa Rita", 3, 1, "D", 1483.97], [2, "21/03", "Feres Kemil Tao", "Metropolitano", 3, 2, "D", 3605.88], [2, "22/03", "Luiz Carlos Teixeira Storni", "Santa Rita", 3, 1, "D", 1483.97], [2, "22/03", "Valmir Ribeiro De Souza", "Santa Rita", 2, 2, "D", 3150.7], [2, "22/03", "Feres Kemil Tao", "Metropolitano", 3, 2, "D", 3605.88], [2, "23/03", "Valmir Ribeiro De Souza", "Santa Rita", 2, 1, "D", 1483.97], [2, "24/03", "Ketlen Dos Santos Rocha", "Metropolitano", 2, 1, "D", 1999.99], [2, "25/03", "Emilinha Ferreira Dos Anjos", "Santa Rita", 2, 1, "D", 1483.97], [2, "26/03", "Emilinha Ferreira Dos Anjos", "Santa Rita", 2, 1, "D", 1483.97], [2, "26/03", "Ana Maria De Oliveira", "Metropolitano", 2, 2, "D", 3605.88], [2, "28/03", "Ester Tessinari Venturini", "Metropolitano", 3, 2, "D", 3605.88], [2, "29/03", "Argemiro Saibert Dos Santos", "Vitória Apart", 2, 2, "D", 1540.99], [2, "29/03", "Ester Tessinari Venturini", "Metropolitano", 3, 2, "D", 3605.88], [2, "30/03", "Ester Tessinari Venturini", "Metropolitano", 3, 2, "D", 3605.88], [3, "07/04", "Mara Lucia Diniz De Lima Figueiredo", "Santa Rita", 3, 1, "D", 1483.97], [3, "08/04", "Mara Lucia Diniz De Lima Figueiredo", "Santa Rita", 3, 1, "D", 1483.97], [3, "09/04", "Jose Almir Nunes Rabello", "Santa Rita", 3, 1, "N", 1483.97], [3, "09/04", "Wilson Ramalho Filho", "Vitória Apart", 3, 1, "D", 1909.76], [3, "09/04", "Mara Lucia Diniz De Lima Figueiredo", "Santa Rita", 3, 1, "D", 1483.97], [3, "09/04", "Aienide Da Costa Ribeiro Santiago", "Vitória Apart", 2, 2, "D", 1540.99], [3, "10/04", "Clara Da Costa Liberato Furtado", "Vitória Apart", 2, 1, "D", 1909.76], [3, "10/04", "Aienide Da Costa Ribeiro Santiago", "Vitória Apart", 2, 1, "D", 3450.75], [3, "10/04", "Adriana De Melo Ferreira", "Metropolitano", 2, 1, "D", 1999.99], [3, "11/04", "Aienide Da Costa Ribeiro Santiago", "Vitória Apart", 2, 1, "D", 3450.75], [3, "12/04", "Esio Alves Mesquita", "Vitória Apart", 2, 2, "D", 1540.99], [3, "12/04", "Cheila Miranda Leal Fontana", "Vitória Apart", 2, 2, "D", 1540.99], [3, "13/04", "Esio Alves Mesquita", "Vitória Apart", 2, 2, "D", 1540.99], [3, "13/04", "Glaubert Da Silva Torres", "Metropolitano", 2, 1, "D", 1999.99], [3, "14/04", "Esio Alves Mesquita", "Vitória Apart", 2, 2, "D", 1540.99], [3, "14/04", "Viviani Miranda Rodrigues Oliva", "Vitória Apart", 2, 2, "D", 1540.99], [3, "15/04", "Ravi Silva Pereira", "Vitória Apart", 2, 1, "D", 1909.76], [3, "15/04", "Viviani Miranda Rodrigues Oliva", "Vitória Apart", 2, 2, "D", 1540.99], [3, "16/04", "Ravi Silva Pereira", "Vitória Apart", 2, 1, "D", 1909.76], [3, "16/04", "Aline Gon Ramos Amorim", "Metropolitano", 2, 1, "D", 1999.99], [3, "17/04", "Bruna Oliveira Alvarenga", "Vitória Apart", 2, 1, "D", 1909.76], [3, "18/04", "Alexandre Taufner Pereira", "Metropolitano", 2, 1, "N", 1999.99], [3, "18/04", "Cheila Miranda Leal Fontana", "Vitória Apart", 2, 1, "D", 1909.76], [3, "22/04", "Matheus Amaral Silva", "Santa Rita", 2, 2, "N", 3150.7], [3, "23/04", "Matheus Amaral Silva", "Santa Rita", 2, 2, "N", 3150.7], [3, "27/04", "Arthur Mathielo Moro De Bortoli", "Metropolitano", 2, 1, "N", 5605.87], [3, "28/04", "Aline Ap. Salles Rodrigues De Pinho", "Praia da Costa", 2, 2, "N", 1365.17], [3, "29/04", "Emerson Duarte De Faria", "Santa Rita", 3, 1, "N", 1483.97], [3, "29/04", "Giuliano Do Nascimento Dias", "Vitória Apart", 2, 1, "D", 1909.76], [4, "03/05", "Sarah Julia De Lima Bastianelle", "Metropolitano", 2, 1, "N", 1999.99], [4, "03/05", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [4, "04/05", "Romualdo Martins Filho", "Metropolitano", 2, 1, "N", 5605.87], [4, "04/05", "Daniele Ferreira Santos Sacramento", "Metropolitano", 2, 1, "N", 1999.99], [4, "04/05", "Narassandra Libalde Nascimento", "Metropolitano", 3, 1, "N", 1999.99], [4, "04/05", "Roberto Morais", "Metropolitano", 3, 1, "N", 1999.99], [4, "04/05", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [4, "05/05", "Aldemir Cassilhas", "Praia da Costa", 3, 2, "N", 1365.17], [4, "05/05", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [4, "05/05", "Paulo Afonso De Almeida", "Santa Rita", 3, 1, "D", 1483.97], [4, "06/05", "Luana Dos Anjos Ribeiro", "Santa Rita", 2, 1, "D", 1483.97], [4, "06/05", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [4, "06/05", "Paulo Afonso De Almeida", "Santa Rita", 3, 1, "D", 1483.97], [4, "07/05", "Luana Dos Anjos Ribeiro", "Santa Rita", 2, 1, "D", 1483.97], [4, "07/05", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [4, "07/05", "Paulo Afonso De Almeida", "Santa Rita", 3, 1, "D", 1483.97], [4, "08/05", "Luana Dos Anjos Ribeiro", "Santa Rita", 2, 1, "D", 1483.97], [4, "09/05", "Luana Dos Anjos Ribeiro", "Santa Rita", 2, 1, "D", 1483.97], [4, "09/05", "Guilherme Carvalho Do Nascimento", "Santa Rita", 2, 2, "D", 3150.7], [4, "10/05", "Luana Dos Anjos Ribeiro", "Santa Rita", 2, 1, "D", 1483.97], [4, "11/05", "Aline Ap. Salles Rodrigues De Pinho", "Praia da Costa", 2, 2, "N", 1365.17], [4, "11/05", "Priscila Valfre Marozzi Deolindo", "Santa Rita", 2, 1, "D", 1483.97], [4, "11/05", "Narassandra Libalde Nascimento", "Metropolitano", 3, 1, "D", 1999.99], [4, "12/05", "Ofelia Leite Mendonca", "Santa Rita", 3, 1, "D", 1483.97], [4, "12/05", "Narassandra Libalde Nascimento", "Metropolitano", 3, 1, "D", 1999.99], [4, "13/05", "Kesia De Melo Pereira Leite", "Santa Rita", 2, 1, "D", 1483.97], [4, "13/05", "Narassandra Libalde Nascimento", "Metropolitano", 3, 1, "D", 1999.99], [4, "14/05", "Teresa Florisbella A. Veronez", "Santa Rita", 3, 1, "N", 1483.97], [4, "15/05", "Sebastiana Laurinda Souza", "Vitória Apart", 3, 2, "D", 1540.99], [4, "15/05", "Maiara Pereira Teixeira", "Vitória Apart", 2, 1, "D", 1909.76], [4, "15/05", "Wellington Pelegrino Guimaraes", "Metropolitano", 3, 1, "D", 5605.87], [4, "16/05", "Sebastiana Laurinda Souza", "Vitória Apart", 3, 2, "D", 1540.99], [4, "17/05", "Sebastiana Laurinda Souza", "Vitória Apart", 3, 2, "D", 1540.99], [4, "17/05", "Paulo Batista Gomes", "Metropolitano", 3, 1, "D", 1999.99], [4, "20/05", "Matheus Amaral Silva", "Santa Rita", 2, 2, "D", 3150.7], [4, "21/05", "Leonardo Silva Nunes", "Santa Rita", 2, 1, "N", 1483.97], [4, "21/05", "Ronaldo Rocha Da Silva", "Vitória Apart", 2, 1, "D", 1909.76], [4, "22/05", "Fabricia Danielly N. Da Penha Tosta", "Santa Rita", 2, 1, "N", 1483.97], [4, "28/05", "Marly Prata Ferreira", "Santa Rita", 3, 2, "N", 3150.7], [4, "29/05", "Elcilene Ruela Mendonca Machado", "Santa Rita", 2, 1, "N", 1483.97], [4, "29/05", "Eusabeth Ferreira Das Merces Vasconcelos", "Vitória Apart", 3, 1, "D", 1909.76], [4, "30/05", "Eusabeth Ferreira Das Merces Vasconcelos", "Vitória Apart", 3, 1, "D", 1909.76], [4, "31/05", "Eusabeth Ferreira Das Merces Vasconcelos", "Vitória Apart", 3, 1, "D", 1909.76], [5, "01/06", "Eusabeth Ferreira Das Merces Vasconcelos", "Vitória Apart", 3, 1, "D", 1909.76], [5, "01/06", "Thays Do Rosario Sarmento", "Vitória Apart", 2, 1, "D", 1909.76], [5, "02/06", "Jose Das Gracas Gomes", "Santa Rita", 3, 1, "N", 1483.97], [5, "02/06", "Eusabeth Ferreira Das Merces Vasconcelos", "Vitória Apart", 3, 1, "D", 1909.76], [5, "02/06", "Thays Do Rosario Sarmento", "Vitória Apart", 2, 1, "D", 1909.76], [5, "03/06", "Thays Do Rosario Sarmento", "Vitória Apart", 2, 1, "D", 1909.76], [5, "04/06", "Maria Ines Cesconetto Duarte", "Santa Rita", 3, 1, "D", 1483.97], [5, "04/06", "Nayane Costa De Almeida", "Santa Rita", 2, 1, "D", 1483.97], [5, "08/06", "Jean Xavier De Andrade", "Santa Rita", 2, 1, "N", 1483.97], [5, "09/06", "Jessica Da Silva Brito", "Vitória Apart", 2, 1, "D", 1909.76], [5, "10/06", "Djair Lacerda Gomes", "Santa Rita", 3, 1, "N", 1483.97], [5, "14/06", "Orlando Carvalho De Castro", "Santa Rita", 3, 2, "N", 3150.7], [5, "17/06", "Mario Eduardo Batista Loureiro", "Santa Rita", 2, 2, "D", 3150.7], [5, "17/06", "Antonio Carlos Ribeiro Valente", "Santa Rita", 3, 1, "D", 1483.97], [5, "23/06", "Gabriel Henrique Sacramento Dos Prazeres", "Metropolitano", 2, 2, "D", 3605.88], [5, "24/06", "Gabriel Henrique Sacramento Dos Prazeres", "Metropolitano", 2, 2, "D", 3605.88], [5, "25/06", "Rn Mariana Ribeiro Vieira", "Metropolitano", 2, 2, "D", 3605.88], [5, "26/06", "Rn Mariana Ribeiro Vieira", "Metropolitano", 2, 2, "D", 3605.88], [5, "27/06", "Mariana Torres Magri", "Santa Rita", 2, 1, "D", 1483.97], [5, "27/06", "Rn Mariana Ribeiro Vieira", "Metropolitano", 2, 2, "D", 3605.88], [5, "28/06", "Mariana Torres Magri", "Santa Rita", 2, 1, "D", 1483.97], [5, "29/06", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [5, "30/06", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "02/07", "Marcela Costa Preisighe", "Metropolitano", 2, 1, "N", 1999.99], [6, "02/07", "Graciele Gomes Ferreira Bourguignon", "Metropolitano", 2, 1, "D", 1999.99], [6, "02/07", "Jose De Alimateia Oliveira", "Metropolitano", 3, 1, "D", 1999.99], [6, "03/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "N", 3460.94], [6, "04/07", "Nadir Horacio Peres", "Vitória Apart", 2, 1, "D", 1909.76], [6, "05/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "D", 3460.94], [6, "05/07", "Nadir Horacio Peres", "Vitória Apart", 2, 1, "D", 1909.76], [6, "05/07", "Esther Madureira Carvalho Meireles", "Vitória Apart", 3, 2, "D", 1540.99], [6, "06/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "D", 3460.94], [6, "06/07", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "06/07", "Esther Madureira Carvalho Meireles", "Vitória Apart", 3, 2, "D", 1540.99], [6, "07/07", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "08/07", "Paulo Roberto Guerra", "Meridional", 2, 1, "N", 5729.19], [6, "08/07", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "08/07", "Maria Luiza Sena Gomes", "Santa Rita", 3, 1, "D", 1483.97], [6, "09/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "D", 3460.94], [6, "09/07", "Alexsandra Volponi Lemos", "Vitória Apart", 2, 1, "D", 1909.76], [6, "09/07", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "10/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "D", 3460.94], [6, "10/07", "Alexsandra Volponi Lemos", "Vitória Apart", 2, 1, "D", 1909.76], [6, "10/07", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "11/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "D", 3460.94], [6, "11/07", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "12/07", "Lauzete Araujo Lopes", "Metropolitano", 2, 2, "D", 3605.88], [6, "12/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "D", 3460.94], [6, "12/07", "Nilson Pedrosa Filho", "Vitória Apart", 3, 2, "D", 1540.99], [6, "12/07", "Graciely De Barros De Assis", "Santa Ursula", 2, 1, "D", 1572.87], [6, "13/07", "Lauzete Araujo Lopes", "Metropolitano", 2, 2, "D", 3605.88], [6, "13/07", "Igor Rodrigues", "Metropolitano", 2, 1, "D", 1999.99], [6, "13/07", "Paulo Roberto Guerra", "Meridional", 2, 2, "D", 3460.94], [6, "13/07", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [6, "13/07", "Graciely De Barros De Assis", "Santa Ursula", 2, 1, "D", 1572.87], [6, "14/07", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [6, "14/07", "Graciely De Barros De Assis", "Santa Ursula", 2, 1, "D", 1572.87], [6, "15/07", "Kethlyn Goes Cardoso", "Meridional", 2, 1, "N", 2268.25], [6, "15/07", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [6, "15/07", "Ewton Dias De Jesus", "Vitória Apart", 2, 2, "D", 1540.99], [6, "15/07", "Fabio Feu Lemos", "Vitória Apart", 2, 2, "D", 1540.99], [6, "16/07", "Ana Karolina Leandro Da Cruz", "Vitória Apart", 2, 1, "D", 1909.76], [6, "16/07", "Fabio Feu Lemos", "Vitória Apart", 2, 2, "D", 1540.99], [6, "16/07", "Graciely De Barros De Assis", "Santa Ursula", 2, 1, "D", 1572.87], [6, "17/07", "Fabio Feu Lemos", "Vitória Apart", 2, 2, "D", 1540.99], [6, "17/07", "Graciely De Barros De Assis", "Santa Ursula", 2, 1, "D", 1572.87], [6, "18/07", "Fabio Feu Lemos", "Vitória Apart", 2, 1, "D", 1909.76], [6, "18/07", "Graciely De Barros De Assis", "Santa Ursula", 2, 1, "D", 1572.87], [6, "19/07", "Teresa Florisbella A. Veronez", "Santa Rita", 3, 2, "N", 3150.7], [6, "19/07", "Joao Batista Alexandre", "Metropolitano", 3, 2, "D", 3605.88], [6, "20/07", "Joao Batista Alexandre", "Metropolitano", 3, 2, "D", 3605.88], [6, "21/07", "Benjamin Demonel Nogueira", "Vitória Apart", 2, 1, "D", 1909.76], [6, "21/07", "Claudinei Sobrinho De Lanes", "Vitória Apart", 2, 2, "D", 1540.99], [6, "22/07", "Andre De Oliveira Reis", "Metropolitano", 2, 2, "D", 3605.88], [6, "22/07", "Elton Augusto Pereira", "Metropolitano", 2, 1, "D", 1999.99], [6, "22/07", "Claudinei Sobrinho De Lanes", "Vitória Apart", 2, 2, "D", 1540.99], [6, "22/07", "Maria Da Penha Portela", "Metropolitano", 3, 1, "D", 1999.99], [6, "23/07", "Lucileia Barbosa Cunha Otowicz", "Vitória Apart", 2, 1, "D", 1909.76], [6, "23/07", "Andre De Oliveira Reis", "Metropolitano", 2, 2, "D", 3605.88], [6, "24/07", "Lucileia Barbosa Cunha Otowicz", "Vitória Apart", 2, 1, "D", 1909.76], [6, "24/07", "Sonia Pinto Guilherme", "Vitória Apart", 2, 2, "D", 1540.99], [6, "24/07", "Tatiane Sousa Silva Soares Kiefer", "Metropolitano", 2, 2, "D", 3605.88], [6, "25/07", "Lucileia Barbosa Cunha Otowicz", "Vitória Apart", 2, 1, "D", 1909.76], [6, "25/07", "Sonia Pinto Guilherme", "Vitória Apart", 2, 2, "D", 1540.99], [6, "25/07", "Tatiane Sousa Silva Soares Kiefer", "Metropolitano", 2, 2, "D", 3605.88], [6, "26/07", "Reinaldo Do Nascimento", "Metropolitano", 3, 2, "D", 3605.88], [6, "27/07", "Reinaldo Do Nascimento", "Metropolitano", 3, 2, "D", 3605.88], [6, "29/07", "Luisa Coelho Chagas", "Meridional", 2, 1, "N", 2268.25], [6, "30/07", "Sebastiao Costa Filho", "Santa Rita", 3, 1, "N", 1483.97], [6, "30/07", "Romario Blandino", "Santa Rita", 3, 2, "N", 3150.7], [7, "01/08", "Arthur Sobral Calegario De Araujo", "HVV", 2, 1, "N", 1542.21], [7, "04/08", "Emmanoel Conceicao Carneiro", "Vitória Apart", 3, 2, "D", 1540.99], [7, "05/08", "Vera Beatriz Cardoso Vieira", "São Francisco", 2, 2, "N", 804.06], [7, "05/08", "Emmanoel Conceicao Carneiro", "Vitória Apart", 3, 2, "D", 1540.99], [7, "06/08", "Danielle Cristina Silva Santana", "Santa Rita", 2, 1, "N", 1483.97], [7, "14/08", "Edila Maria Cofler Passos", "Santa Rita", 3, 1, "N", 1483.97], [7, "19/08", "Jasmim Glicerio Zoppi", "Santa Rita", 2, 2, "D", 3150.7], [7, "20/08", "Vitoria Werneck Fragoso Peixoto Da Silva", "Metropolitano", 2, 2, "D", 3605.88], [7, "21/08", "Romario Blandino", "Santa Rita", 3, 2, "N", 3150.7], [7, "21/08", "Edila Maria Cofler Passos", "Santa Rita", 3, 1, "D", 1483.97], [7, "21/08", "Caio Lopes Almeida", "Vitória Apart", 2, 2, "D", 1540.99], [7, "22/08", "Edila Maria Cofler Passos", "Santa Rita", 3, 1, "D", 1483.97], [7, "22/08", "Caio Lopes Almeida", "Vitória Apart", 2, 2, "D", 1540.99], [7, "23/08", "Vitoria Werneck Fragoso Peixoto Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [7, "23/08", "Edila Maria Cofler Passos", "Santa Rita", 3, 1, "D", 1483.97], [7, "23/08", "Caio Lopes Almeida", "Vitória Apart", 2, 2, "D", 1540.99], [7, "23/08", "Neusa Freire Muniz", "Santa Rita", 3, 2, "D", 3150.7], [7, "24/08", "Vitoria Werneck Fragoso Peixoto Da Silva", "Metropolitano", 2, 1, "D", 1999.99], [7, "24/08", "Edila Maria Cofler Passos", "Santa Rita", 3, 1, "D", 1483.97], [7, "24/08", "Caio Lopes Almeida", "Vitória Apart", 2, 2, "D", 1540.99], [7, "24/08", "Jose Ronald Pereira Martins", "Santa Rita", 3, 1, "D", 1483.97], [7, "24/08", "Neusa Freire Muniz", "Santa Rita", 3, 2, "D", 3150.7], [7, "25/08", "Caio Lopes Almeida", "Vitória Apart", 2, 1, "D", 1909.76], [7, "25/08", "Jose Ronald Pereira Martins", "Santa Rita", 3, 1, "D", 1483.97], [7, "26/08", "Jose Ronald Pereira Martins", "Santa Rita", 3, 1, "D", 1483.97], [7, "26/08", "Jessica Fernanda Silva Lourenco Marcelin", "Vitória Apart", 2, 1, "D", 1909.76], [7, "27/08", "Jose Ronald Pereira Martins", "Santa Rita", 3, 1, "D", 1483.97], [7, "27/08", "Jessica Fernanda Silva Lourenco Marcelin", "Vitória Apart", 2, 1, "D", 1909.76], [7, "29/08", "Paulo Antonio Ribeiro", "Metropolitano", 3, 2, "D", 3605.88], [7, "29/08", "Luiz Claudio Ferraz De Azevedo", "Santa Rita", 3, 1, "D", 1483.97], [7, "30/08", "Nathalia Jakimonis Presilius", "Vitória Apart", 2, 2, "D", 1540.99], [7, "30/08", "Luiz Claudio Ferraz De Azevedo", "Santa Rita", 3, 1, "D", 1483.97], [7, "30/08", "Hayla Salustiano Amaral", "Santa Rita", 2, 2, "D", 3150.7], [7, "31/08", "Nathalia Jakimonis Presilius", "Vitória Apart", 2, 2, "D", 1540.99], [7, "31/08", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [7, "31/08", "Luiz Claudio Ferraz De Azevedo", "Santa Rita", 3, 1, "D", 1483.97], [7, "31/08", "Hayla Salustiano Amaral", "Santa Rita", 2, 2, "D", 3150.7], [8, "01/09", "Nathalia Jakimonis Presilius", "Vitória Apart", 2, 2, "D", 1540.99], [8, "01/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "01/09", "Hayla Salustiano Amaral", "Santa Rita", 2, 2, "D", 3150.7], [8, "02/09", "Nathalia Jakimonis Presilius", "Vitória Apart", 2, 1, "D", 1909.76], [8, "02/09", "Olbino Satther", "Metropolitano", 3, 2, "D", 3605.88], [8, "02/09", "Nelson Goncalves Dos Santos", "Vitória Apart", 3, 2, "D", 1540.99], [8, "02/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "02/09", "Hayla Salustiano Amaral", "Santa Rita", 2, 2, "D", 3150.7], [8, "03/09", "Nelson Goncalves Dos Santos", "Vitória Apart", 3, 2, "D", 1540.99], [8, "03/09", "Kisnoeli Malaquias Malta De Paula", "Vitória Apart", 2, 1, "D", 1909.76], [8, "03/09", "Camila Fuzato Lavagnoli Perdigao", "Praia da Costa", 2, 2, "D", 1365.17], [8, "04/09", "Inacio Paganini Ramos", "Vitória Apart", 2, 1, "D", 1909.76], [8, "04/09", "Neusa Freire Muniz", "Santa Rita", 3, 2, "D", 3150.7], [8, "04/09", "Camila Fuzato Lavagnoli Perdigao", "Praia da Costa", 2, 2, "D", 1365.17], [8, "05/09", "Neusa Freire Muniz", "Santa Rita", 3, 2, "D", 3150.7], [8, "05/09", "Camila Fuzato Lavagnoli Perdigao", "Praia da Costa", 2, 2, "D", 1365.17], [8, "06/09", "Neusa Freire Muniz", "Santa Rita", 3, 2, "D", 3150.7], [8, "06/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "07/09", "Neusa Freire Muniz", "Santa Rita", 3, 2, "D", 3150.7], [8, "07/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "08/09", "Neusa Freire Muniz", "Santa Rita", 3, 2, "D", 3150.7], [8, "08/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "08/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "09/09", "Jasmim Glicerio Zoppi", "Santa Rita", 2, 2, "N", 3150.7], [8, "09/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "09/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "10/09", "Joao Batista Alexandre", "Santa Rita", 3, 1, "N", 1483.97], [8, "10/09", "Jasmim Glicerio Zoppi", "Santa Rita", 2, 1, "N", 4634.67], [8, "10/09", "Cilda Neves Machado Santos", "Santa Rita", 3, 2, "N", 3150.7], [8, "10/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "10/09", "Rn Liamara Pereira Siqueira", "Vitória Apart", 2, 2, "D", 1540.99], [8, "10/09", "Atila Henrique Goncalves Lima", "Vitória Apart", 2, 1, "D", 1909.76], [8, "10/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "11/09", "Iva Morais Castro", "Vitória Apart", 3, 2, "D", 1540.99], [8, "11/09", "Atila Henrique Goncalves Lima", "Vitória Apart", 2, 1, "D", 1909.76], [8, "11/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "12/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "13/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "14/09", "Ezio Pedro Heringer", "Metropolitano", 3, 1, "D", 1999.99], [8, "14/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "15/09", "Ezio Pedro Heringer", "Metropolitano", 3, 1, "D", 1999.99], [8, "15/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "16/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "17/09", "Jussara Da Silva Vagmacker Galdino", "São Luiz", 2, 1, "D", 770.94], [8, "18/09", "Pablo Martins Bourguignon", "Santa Rita", 3, 1, "N", 1483.97], [8, "26/09", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 2, "D", 3605.88], [8, "28/09", "Theodosio Christ Filho", "Metropolitano", 2, 2, "D", 3605.88], [8, "29/09", "Tercilia Raquel Nicolato Keller", "Santa Rita", 3, 1, "N", 1483.97], [8, "29/09", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 1, "D", 1999.99], [9, "01/10", "Lucia Helena Machado Ferrarini", "Santa Rita", 3, 2, "N", 3150.7], [9, "05/10", "Matheus Amaral Silva", "Santa Rita", 2, 2, "N", 3150.7], [9, "07/10", "Adriano Coutinho", "Santa Rita", 2, 2, "D", 3150.7], [9, "08/10", "Adriano Coutinho", "Santa Rita", 2, 2, "D", 3150.7], [9, "12/10", "Jose Carlos Goncalves", "Santa Rita", 2, 2, "N", 3150.7], [9, "14/10", "Marlene Elias De Souza Pozzatto", "Santa Rita", 3, 2, "D", 3150.7], [9, "15/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [9, "16/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "N", 3150.7], [9, "17/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [9, "18/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [9, "19/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [9, "19/10", "Pamella Dos Santos Costa", "Metropolitano", 2, 1, "D", 1999.99], [9, "20/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [9, "20/10", "Renato Lucas Goncalves Da Silva", "Santa Rita", 2, 1, "D", 1483.97], [9, "20/10", "Carlos Magno Santos", "Metropolitano", 2, 2, "D", 3605.88], [9, "21/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [9, "21/10", "Carlos Magno Santos", "Metropolitano", 2, 2, "D", 3605.88], [9, "22/10", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [9, "22/10", "Edcarlos Luiz Glicerio", "Santa Ursula", 2, 1, "D", 1572.87], [9, "23/10", "Leonardo Da Vitoria Lopes", "Santa Rita", 2, 1, "D", 1483.97], [9, "23/10", "Danilo Silveira Schaydegger", "Santa Rita", 3, 2, "D", 3150.7], [9, "23/10", "Edcarlos Luiz Glicerio", "Santa Ursula", 2, 1, "D", 1572.87], [9, "24/10", "Hikoe Haratani", "Santa Rita", 3, 2, "N", 3150.7], [9, "24/10", "Danilo Silveira Schaydegger", "Santa Rita", 3, 2, "D", 3150.7], [9, "25/10", "Hikoe Haratani", "Santa Rita", 3, 2, "D", 3150.7], [9, "26/10", "Nilton Rossi", "Santa Rita", 3, 1, "D", 1483.97], [9, "27/10", "Matheus Amaral Silva", "Santa Rita", 2, 2, "N", 3150.7], [9, "30/10", "Danilo Silveira Schaydegger", "Santa Rita", 3, 1, "N", 1483.97], [9, "30/10", "Carlos Eduardo Nascimento Moledo", "Santa Rita", 2, 1, "N", 1483.97], [9, "31/10", "Frederico Nobre De Oliveira", "Metropolitano", 2, 2, "D", 3605.88], [10, "04/11", "Ofelia Leite Mendonca", "Santa Rita", 3, 2, "N", 3150.7], [10, "05/11", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 1, "N", 1999.99], [10, "06/11", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 1, "N", 1999.99], [10, "07/11", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 1, "N", 1999.99], [10, "08/11", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 1, "N", 1999.99], [10, "08/11", "Adriano Coutinho", "Santa Rita", 2, 2, "D", 3150.7], [10, "08/11", "Marlene Elias De Souza Pozzatto", "Santa Rita", 3, 1, "D", 1483.97], [10, "09/11", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 1, "N", 1999.99], [10, "09/11", "Wandson Jose Barbosa Lemos", "Metropolitano", 2, 2, "N", 3605.88], [10, "09/11", "Adriano Coutinho", "Santa Rita", 2, 2, "D", 3150.7], [10, "09/11", "Marlene Elias De Souza Pozzatto", "Santa Rita", 3, 1, "D", 1483.97], [10, "10/11", "Rodrigo Da Silva Lopes", "Metropolitano", 2, 1, "N", 1999.99], [10, "10/11", "Adriano Coutinho", "Santa Rita", 2, 2, "N", 3150.7], [10, "10/11", "Hikoe Haratani", "Santa Rita", 3, 2, "N", 3150.7], [10, "10/11", "Marlene Elias De Souza Pozzatto", "Santa Rita", 3, 1, "D", 1483.97], [10, "11/11", "Saulo Coutinho Machado", "Santa Rita", 2, 1, "N", 1483.97], [10, "11/11", "Marlene Elias De Souza Pozzatto", "Santa Rita", 3, 1, "D", 1483.97], [10, "11/11", "Gilberto Olegario Gomes", "Santa Rita", 3, 2, "D", 3150.7], [10, "12/11", "Tiago Guedes Alcoforado Filho", "Santa Rita", 3, 1, "D", 1483.97], [10, "13/11", "Silvia De Souza Saraiva", "Santa Rita", 3, 1, "N", 1483.97], [10, "13/11", "Agatha Nascimento Sa Silva", "Santa Rita", 2, 2, "D", 3150.7], [10, "14/11", "Mariana Moreira Da Silva", "Santa Rita", 3, 1, "N", 1483.97], [10, "15/11", "Joselma Pires De Oliveira Cipriano", "Metropolitano", 2, 2, "D", 3605.88], [10, "16/11", "Joselma Pires De Oliveira Cipriano", "Metropolitano", 2, 2, "D", 3605.88], [10, "16/11", "Manoel Novaes Souto", "Santa Rita", 3, 2, "D", 3150.7], [10, "18/11", "Ronaldo Domingos Sancio", "Santa Rita", 3, 2, "D", 3150.7], [10, "19/11", "Ronaldo Domingos Sancio", "Santa Rita", 3, 2, "D", 3150.7], [10, "20/11", "Ronaldo Domingos Sancio", "Santa Rita", 3, 2, "D", 3150.7], [10, "21/11", "Ronaldo Domingos Sancio", "Santa Rita", 3, 2, "D", 3150.7], [10, "22/11", "Eleomar Henrique Cheffer", "Santa Rita", 3, 1, "N", 1483.97], [10, "22/11", "Sandra Aparecida Ribeiro Santos", "Santa Rita", 3, 2, "N", 3150.7], [10, "22/11", "Ronaldo Domingos Sancio", "Santa Rita", 3, 2, "D", 3150.7], [10, "23/11", "Eleomar Henrique Cheffer", "Santa Rita", 3, 1, "N", 1483.97], [10, "23/11", "Ronaldo Domingos Sancio", "Santa Rita", 3, 2, "D", 3150.7]];
+// DESOSP: lista de casos
+const DESL=[{"paciente": "Francisco Paixao Da Silva", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "10× Apartamento", "alta": "02/01", "m": 0, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 19999.9}, {"paciente": "Teresa Florisbella A. Veronez", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "02/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Stellida Rocha Rangel", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "05/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Luiz Carlos Crispim", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "13/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Francisco Paixao Da Silva", "hospital": "Vitória Apart", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "14/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Mario Antonio Moreira Lana", "hospital": "HVV", "op": 3, "tipo": "Home Care", "acomodacao": "4× UTI Coronariana + 6× Apartamento", "alta": "15/01", "m": 0, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 19359.98}, {"paciente": "Fernanda Nascimento R. Zorzal", "hospital": "São Francisco", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "15/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 8479.7}, {"paciente": "Patrick Effgen Nascimento", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "16/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Ary Gomes", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "20/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Edila Maria Cofler Passos", "hospital": "Santa Ursula", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "20/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7864.35}, {"paciente": "Janine Miranda Leal", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "22/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Maria Klara Dos Santos De Almeida", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "23/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Julia Galvao Araujo", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "26/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Matheus Amaral Silva", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "UTI Pediátrica", "alta": "29/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 23173.35}, {"paciente": "Jonathan Danyel Ribeiro Dos Santos", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "10× Apartamento", "alta": "29/01", "m": 0, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 19097.6}, {"paciente": "Marcos Koehler", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "30/01", "m": 0, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Maria Julia Soares Teixeira", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "09/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Roberta Marinato Ramos", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "10/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Mario Antonio Moreira Lana", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "12/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Jonathan Danyel Ribeiro Dos Santos", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "9× Apartamento", "alta": "18/02", "m": 1, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 9, "custo_evitado": 17187.84}, {"paciente": "Santos Vicentini", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Adao Jose Neves", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "24/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Vanilda Fonseca Costa", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "25/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Jefferson De Souza Costa", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Hosp. Dia Apto", "alta": "26/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Deily Anderson Monteiro", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "27/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Agatha Nascimento Sa Silva", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "28/02", "m": 1, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Miguel Arcanjo De Paula", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "02/03", "m": 2, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Milton Jose Ribeiro", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "02/03", "m": 2, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Saulo Coutinho Machado", "hospital": "Praia da Costa", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "05/03", "m": 2, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 8041.6}, {"paciente": "Reinaldo Faria Proeza Xavier", "hospital": "Vitória Apart", "op": 3, "tipo": "Home Care", "acomodacao": "8× Apartamento", "alta": "05/03", "m": 2, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 8, "custo_evitado": 15278.08}, {"paciente": "Lidiane De Oliveira Costa", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "5× Apartamento", "alta": "17/03", "m": 2, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Laura Lopes Carretta", "hospital": "Meridional", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/03", "m": 2, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 11341.25}, {"paciente": "Jose Raphael Sobrinho", "hospital": "HVV", "op": 3, "tipo": "Home Care", "acomodacao": "Enfermaria", "alta": "19/03", "m": 2, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7711.05}, {"paciente": "Reinaldo Faria Proeza Xavier", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "UTI Adulto", "alta": "24/03", "m": 2, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 28029.35}, {"paciente": "Emilinha Ferreira Dos Anjos", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "27/03", "m": 2, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Claudio Tenorio Correia", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "10× Apartamento", "alta": "09/04", "m": 3, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 14839.7}, {"paciente": "Gelson Martins", "hospital": "Metropolitano", "op": 2, "tipo": "Clínica de Transição", "acomodacao": "9× UTI Adulto + 1× Apartamento", "alta": "15/04", "m": 3, "regra": "Alta p/ clínica de transição — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 52452.82}, {"paciente": "Ary Gomes", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "16/04", "m": 3, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Cheila Miranda Leal Fontana", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/04", "m": 3, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Antonio Carlos Gomes Varejao", "hospital": "HVV", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "27/04", "m": 3, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7711.05}, {"paciente": "Fernando Antonio Faria Simoes", "hospital": "Praia da Costa", "op": 3, "tipo": "Home Care", "acomodacao": "UTI Adulto", "alta": "27/04", "m": 3, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 14867.45}, {"paciente": "Reinaldo Faria Proeza Xavier", "hospital": "Vitória Apart", "op": 3, "tipo": "Home Care", "acomodacao": "7× UTI Adulto", "alta": "30/04", "m": 3, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 7, "custo_evitado": 24155.25}, {"paciente": "Amauri Alves De Oliveira", "hospital": "Vitória Apart", "op": 2, "tipo": "Clínica de Transição", "acomodacao": "10× Apartamento", "alta": "05/05", "m": 4, "regra": "Alta p/ clínica de transição — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 19097.6}, {"paciente": "Santos Vicentini", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "06/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Aldemir Cassilhas", "hospital": "Praia da Costa", "op": 3, "tipo": "Home Care", "acomodacao": "UTI Adulto", "alta": "08/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 14867.45}, {"paciente": "Teresa Florisbella A. Veronez", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "15/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Gelson Martins", "hospital": "Santa Rita", "op": 2, "tipo": "Clínica de Transição", "acomodacao": "1× Apartamento", "alta": "16/05", "m": 4, "regra": "Alta p/ clínica de transição — últimas diárias reais", "diarias_evitadas": 1, "custo_evitado": 1483.97}, {"paciente": "Reinaldo Faria Proeza Xavier", "hospital": "Vitória Apart", "op": 3, "tipo": "Home Care", "acomodacao": "UTI Adulto", "alta": "18/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 17253.75}, {"paciente": "Jose Valentim Effgen", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Luisa Drumond Reis", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "23/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Gilberto Guilherme Da Silva", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "25/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Luana Schultz Hidalgo", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "27/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Heloisa De Azevedo Barreto", "hospital": "HVV", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "27/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7711.05}, {"paciente": "Christian Richardy M. Oliveira", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "28/05", "m": 4, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Adao Jose Neves", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "01/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Leticia Espindula Zanotti", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "03/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Benilda Bianchi Ribeiro", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "05/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Gelson Martins", "hospital": "Santa Rita", "op": 2, "tipo": "Clínica de Transição", "acomodacao": "7× UTI Adulto", "alta": "06/06", "m": 5, "regra": "Alta p/ clínica de transição — últimas diárias reais", "diarias_evitadas": 7, "custo_evitado": 32442.69}, {"paciente": "Davi Amaral Ferreira", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "07/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Angelica Do E. S. Guimaraes", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "09/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Keila Faleiro Dos Santos", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "11/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Iva Morais Castro", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "3× Apartamento", "alta": "16/06", "m": 5, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 3, "custo_evitado": 4451.91}, {"paciente": "Antonio Carlos Ribeiro Valente", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "18/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Celio Florentino De Oliveira", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Claudia Rios Decottignies", "hospital": "Vitória Apart", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "22/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Orlando Carvalho De Castro", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "23/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Izabel Lima Zamprogno", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "23/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Maria Da Penha O. Wernersbach", "hospital": "HVV", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "24/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7711.05}, {"paciente": "Amauri Alves De Oliveira", "hospital": "Vitória Apart", "op": 2, "tipo": "Clínica de Transição", "acomodacao": "7× Apartamento", "alta": "24/06", "m": 5, "regra": "Alta p/ clínica de transição — últimas diárias reais", "diarias_evitadas": 7, "custo_evitado": 13368.32}, {"paciente": "Iva Morais Castro", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "30/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Ana Maria Alves Leite", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "30/06", "m": 5, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Agatha Nascimento Sa Silva", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "3× UTI Pediátrica + 7× Apartamento", "alta": "03/07", "m": 6, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 23720.57}, {"paciente": "Marizete Maria Caetano Gomes", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "06/07", "m": 6, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Kioko Fukuda Nishida", "hospital": "Meridional", "op": 3, "tipo": "Clínica de Transição", "acomodacao": "10× UTI Neurológica", "alta": "10/07", "m": 6, "regra": "Alta p/ clínica de transição — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 57291.9}, {"paciente": "Agatha Nascimento Sa Silva", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "17/07", "m": 6, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Teuler Inacio Lima", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "23/07", "m": 6, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Leia Barbosa De Oliveira Souza", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "29/07", "m": 6, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Gilson Delpupo", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "30/07", "m": 6, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Erinaldo Jainer Feller Dalmaso", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "06/08", "m": 7, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Pedro Soledade De Oliveira", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "UTI Pediátrica", "alta": "07/08", "m": 7, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 28029.35}, {"paciente": "Iva Morais Castro", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "1× Apartamento", "alta": "18/08", "m": 7, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 1, "custo_evitado": 1483.97}, {"paciente": "Celio Florentino De Oliveira", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/08", "m": 7, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Stellida Rocha Rangel", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "21/08", "m": 7, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Edila Maria Cofler Passos", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "25/08", "m": 7, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Agatha Nascimento Sa Silva", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "26/08", "m": 7, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Jose Ronald Pereira Martins", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "28/08", "m": 7, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Joao Batista Alexandre", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "11/09", "m": 8, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Eleomar Henrique Cheffer", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "11/09", "m": 8, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Roberth Dias Bastos", "hospital": "São Francisco", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "15/09", "m": 8, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 8479.7}, {"paciente": "Laysnara Francisca M. Rodrigues", "hospital": "Vitória Apart", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "03/10", "m": 9, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Teuler Inacio Lima", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "3× UTI Adulto + 5× Apartamento", "alta": "09/10", "m": 9, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 8, "custo_evitado": 21323.86}, {"paciente": "Sebastiao Costa Filho", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "13/10", "m": 9, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Isaque Bremenkamp Gera", "hospital": "Meridional", "op": 2, "tipo": "Home Care", "acomodacao": "6× UTI Pediátrica", "alta": "13/10", "m": 9, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 6, "custo_evitado": 34375.14}, {"paciente": "Carlos Roberto Rezende", "hospital": "V. Apart Vila Velha", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/10", "m": 9, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9548.8}, {"paciente": "Veni Das Gracas Augusto", "hospital": "Metropolitano", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "21/10", "m": 9, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Manoel De Moura Soares", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "26/10", "m": 9, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Teuler Inacio Lima", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "30/10", "m": 9, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Pedro Soledade De Oliveira", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "2× UTI Pediátrica + 8× Apartamento", "alta": "01/11", "m": 10, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 21141.1}, {"paciente": "Hikoe Haratani", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "2× UTI Coronariana + 8× Apartamento", "alta": "03/11", "m": 10, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 21141.1}, {"paciente": "Arthur Carlos Gerhardt Santos", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "05/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Thacia Camila Silveira Andrade", "hospital": "Santa Ursula", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "06/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7864.35}, {"paciente": "Maria Jose Campos Saraiva", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "11/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Rodrigo Da Silva Lopes", "hospital": "Metropolitano", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "13/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 9999.95}, {"paciente": "Adriano Coutinho", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "6× UTI Adulto + 4× Apartamento", "alta": "16/11", "m": 10, "regra": "Readmissão de home care — últimas diárias reais", "diarias_evitadas": 10, "custo_evitado": 33743.9}, {"paciente": "Manoel Novaes Souto", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "19/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Hikoe Haratani", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "20/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Agatha Nascimento Sa Silva", "hospital": "Santa Rita", "op": 2, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "24/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}, {"paciente": "Eleomar Henrique Cheffer", "hospital": "Santa Rita", "op": 3, "tipo": "Home Care", "acomodacao": "Apartamento", "alta": "24/11", "m": 10, "regra": "Padrão (5 × diária da acomodação da alta)", "diarias_evitadas": 5, "custo_evitado": 7419.85}];
+const MV={"all": {"vis": [736, 609, 802, 718, 755, 800, 925, 887, 931, 892, 764], "pac": [294, 232, 294, 310, 284, 280, 336, 343, 351, 353, 269], "internados": 2673}, "2": {"vis": [494, 353, 456, 413, 408, 518, 622, 538, 551, 546, 443], "pac": [200, 158, 198, 213, 194, 201, 232, 244, 237, 242, 179], "internados": 1898}, "3": {"vis": [242, 256, 346, 305, 347, 282, 303, 349, 380, 346, 321], "pac": [94, 74, 96, 97, 90, 79, 104, 99, 114, 111, 90], "internados": 775}};
+// FATD[op][categoria] = 11 meses de [contas, cobrado, liberado, glosa]
+const FATD={"2": {"1": [[232, 1576281.13, 1334210.71, 242070.42], [169, 1321376.88, 1134691.74, 186685.14], [209, 1683311.95, 1436646.48, 246665.47], [231, 1471030.78, 1221424.72, 249606.06], [224, 1276770.35, 1090730.25, 186040.1], [226, 1683130.58, 1350785.86, 332344.72], [258, 2083609.94, 1822484.84, 261125.1], [273, 1580362.01, 1394488.88, 185873.13], [286, 1762231.87, 1539451.05, 222780.82], [242, 1392175.15, 1208653.83, 183521.32], [40, 167308.28, 133680.21, 33628.07]], "2": [[0, 0.0, 0.0, 0.0], [1, 1780.97, 1756.88, 24.09], [1, 1520.3, 1490.68, 29.62], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0]], "3": [[129, 1156567.52, 1066862.32, 89705.2], [122, 854643.07, 830147.95, 24495.12], [114, 878233.9, 860376.14, 17857.76], [105, 840293.61, 829757.78, 10535.83], [109, 936680.15, 930811.74, 5868.41], [123, 938233.53, 933594.5, 4639.03], [130, 995567.76, 990742.13, 4825.63], [124, 1081964.88, 1070831.5, 11133.38], [141, 2304409.0, 2260085.32, 44323.68], [140, 1340943.9, 1287617.61, 53326.29], [75, 610345.02, 595545.54, 14799.48]], "4": [[35, 55426.8, 50598.83, 4827.97], [57, 118319.46, 99827.63, 18491.83], [63, 140702.36, 121768.68, 18933.68], [47, 90537.8, 76325.07, 14212.73], [50, 84149.12, 76480.84, 7668.28], [38, 57521.55, 54128.94, 3392.61], [49, 72324.72, 67287.98, 5036.74], [57, 79201.92, 74039.91, 5162.01], [45, 79930.9, 66287.57, 13643.33], [47, 78335.91, 69279.94, 9055.97], [5, 12185.05, 8132.79, 4052.26]], "5": [[0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [186, 471000.0, 471000.0, 0.0], [199, 564400.0, 564400.0, 0.0], [204, 563200.0, 563200.0, 0.0], [197, 585400.0, 585400.0, 0.0], [102, 260600.0, 260600.0, 0.0], [204, 582400.0, 582400.0, 0.0], [0, 0.0, 0.0, 0.0]]}, "3": {"1": [[105, 1121929.79, 1044737.43, 77192.36], [92, 1136883.84, 1037653.56, 99230.28], [115, 1897994.2, 1705519.57, 192474.63], [117, 2111473.23, 1783711.34, 327761.89], [122, 2433979.17, 2177062.04, 256917.13], [95, 1932156.85, 1802916.54, 129240.31], [123, 1320474.71, 1248281.13, 72193.58], [128, 2003189.01, 1881904.84, 121284.17], [127, 2160640.15, 2032984.15, 127656.0], [108, 1284568.73, 1238012.38, 46556.35], [20, 167037.57, 144646.59, 22390.98]], "2": [[0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [1, 625.25, 583.53, 41.72], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0]], "3": [[97, 1245507.99, 1194701.78, 50806.21], [83, 924181.91, 908430.37, 15751.54], [81, 951077.38, 933138.19, 17939.19], [77, 785644.44, 758335.95, 27308.49], [92, 967528.49, 958299.93, 9228.56], [104, 1089393.24, 1069114.27, 20278.97], [119, 1338980.58, 1321844.89, 17135.69], [114, 1141087.06, 1126832.21, 14254.85], [126, 1386511.32, 1367626.92, 18884.4], [111, 1115514.39, 1104834.74, 10679.65], [55, 590776.4, 578929.8, 11846.6]], "4": [[28, 49367.04, 37069.87, 12297.17], [25, 39524.36, 26945.06, 12579.3], [40, 76970.51, 59884.82, 17085.69], [18, 23552.94, 20232.38, 3320.56], [24, 46595.64, 39856.72, 6738.92], [32, 52082.0, 43993.65, 8088.35], [28, 34198.95, 19525.36, 14673.59], [20, 50065.08, 29737.9, 20327.18], [18, 34230.44, 17746.56, 16483.88], [21, 33713.91, 26927.05, 6786.86], [7, 17996.5, 14560.26, 3436.24]], "5": [[0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [0, 0.0, 0.0, 0.0], [17, 34400.0, 34400.0, 0.0], [17, 32800.0, 32800.0, 0.0], [17, 33200.0, 33200.0, 0.0], [16, 32000.0, 32000.0, 0.0], [10, 16800.0, 16800.0, 0.0], [15, 32000.0, 32000.0, 0.0], [0, 0.0, 0.0, 0.0]]}};
+const FATCATS={'1':'Internação','2':'Pronto-Socorro','3':'Oncologia','4':'Hospital Dia','5':'Terapias Especiais'};
+const fmtB=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtB0=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const fmtInt=v=>v.toLocaleString('pt-BR');
+Chart.register({id:'valueLabels', afterDatasetsDraw(chart){
+  const o=chart.config&&chart.config.options&&chart.config.options.plugins&&chart.config.options.plugins.valueLabels;
+  if(!o||!o.display) return; const ctx=chart.ctx;
+  const meta=chart.getDatasetMeta(0); if(meta.hidden) return;
+  meta.data.forEach((el,i)=>{ const v=chart.data.datasets[0].data[i]; if(!v) return;
+    ctx.save(); ctx.font='700 11px -apple-system,"Segoe UI",Roboto,Arial'; ctx.fillStyle=o.color||'#0B2A3B';
+    ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(o.format?o.format(v):v, el.x, el.y-3); ctx.restore(); });
+}});
+Chart.register({id:'donutLabels', afterDatasetsDraw(chart){
+  const o=chart.config&&chart.config.options&&chart.config.options.plugins&&chart.config.options.plugins.donutLabels;
+  if(!o||!o.display) return; const ctx=chart.ctx;
+  const meta=chart.getDatasetMeta(0); const data=chart.data.datasets[0].data;
+  const total=data.reduce((a,b)=>a+b,0);
+  meta.data.forEach((el,i)=>{ const v=data[i]; if(!v) return;
+    const p=el.getProps(['startAngle','endAngle','innerRadius','outerRadius','x','y'],true);
+    const ang=(p.startAngle+p.endAngle)/2, r=(p.innerRadius+p.outerRadius)/2;
+    const x=p.x+Math.cos(ang)*r, y=p.y+Math.sin(ang)*r;
+    const pct=(100*v/total).toFixed(0)+'%';
+    ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#fff';
+    ctx.font='700 13px -apple-system,"Segoe UI",Roboto,Arial';
+    ctx.fillText(pct,x,y-7);
+    ctx.font='700 11.5px -apple-system,"Segoe UI",Roboto,Arial';
+    ctx.fillText(fmtB0(v),x,y+7);
+    ctx.restore(); });
+}});
+function abrirCE(t,sub,body){ document.getElementById('ce-title').textContent=t; document.getElementById('ce-sub').textContent=sub; document.getElementById('ce-body').innerHTML=body; document.getElementById('ce-modal').classList.add('active'); }
+function fecharCE(){ document.getElementById('ce-modal').classList.remove('active'); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ fecharCE(); fecharXP(); } });
+
+// ---- filtros globais (operadora e mês) ----
+let GOP='all', GMES='all';
+const negOf=op=>op==='all'?NEG:NEG.filter(x=>String(x[4])===op);
+const desOf=op=>op==='all'?DESL:DESL.filter(x=>String(x.op)===op);
+function fatTotOf(op,mi){ if(mi===undefined) mi=-1; const ops=op==='all'?['2','3']:[op]; const r=[0,0,0,0]; ops.forEach(o=>Object.values(FATD[o]).forEach(arr=>arr.forEach((x,i)=>{ if(mi<0||i===mi){ r[0]+=x[0];r[1]+=x[1];r[2]+=x[2];r[3]+=x[3]; } }))); return r; }
+function fatGloMesOf(op){ const ops=op==='all'?['2','3']:[op]; return MESES.map((_,i)=>+ops.reduce((s,o)=>s+Object.values(FATD[o]).reduce((a,arr)=>a+arr[i][3],0),0).toFixed(2)); }
+const totContas=fatTotOf('all',-1)[0];
+let compChart=null, mesChart=null;
+function renderGlobal(){
+  const op=GOP, lbl=op==='all'?'Arcelor Mittal e Funssest':OPN[op];
+  const mi=GMES==='all'?-1:MESES.indexOf(GMES);
+  const perLbl=mi<0?'Jan–Nov/2026':MES_LBL[mi];
+  const negL=negOf(op), desL=desOf(op);
+  const negK=mi<0?negL:negL.filter(x=>x[0]===mi);
+  const desK=mi<0?desL:desL.filter(x=>x.m===mi);
+  const vNeg=+negK.reduce((s,x)=>s+x[7],0).toFixed(2);
+  const vDes=+desK.reduce((s,x)=>s+x.custo_evitado,0).toFixed(2);
+  const ft=fatTotOf(op,mi); const vFat=+ft[3].toFixed(2);
+  const vTot=+(vDes+vNeg+vFat).toFixed(2);
+  const dQtd=desK.reduce((s,x)=>s+x.diarias_evitadas,0);
+  const totD=dQtd+negK.length;
+  const negMesV=MESES.map((_,i)=>negL.filter(x=>x[0]===i).length);
+  const negValV=MESES.map((_,i)=>+negL.filter(x=>x[0]===i).reduce((s,x)=>s+x[7],0).toFixed(2));
+  const desValV=MESES.map((_,i)=>+desL.filter(x=>x.m===i).reduce((s,x)=>s+x.custo_evitado,0).toFixed(2));
+  const fatGloV=fatGloMesOf(op);
+  document.getElementById('k-total').textContent=fmtB0(vTot);
+  document.getElementById('k-total-sub').textContent=perLbl+' · '+lbl+' · 3 frentes: desospitalização, negativas de diárias e glosas de faturamento';
+  document.getElementById('k-fat').textContent=fmtB0(vFat);
+  document.getElementById('k-fat-sub').textContent='auditoria de contas · '+fmtInt(ft[0])+' contas auditadas · '+perLbl;
+  document.getElementById('k-des').textContent=fmtB0(vDes);
+  document.getElementById('k-des-sub').textContent=desK.length+' desospitalizações · '+dQtd+' diárias evitadas';
+  document.getElementById('k-dia').textContent=fmtB0(vNeg);
+  document.getElementById('k-dia-sub').textContent=negK.length+' diárias negadas · portal + glosas diretas';
+  document.getElementById('k-qtd').textContent=fmtInt(totD);
+  document.getElementById('k-qtd-sub').textContent=dQtd+' desospitalização + '+negK.length+' negativas';
+  document.getElementById('comp-sub').textContent='Participação de cada frente · '+lbl+' · '+perLbl;
+  let exec='<b>Resumo executivo ('+lbl+' · '+perLbl+'):</b> a auditoria evitou <b>'+fmtB(vTot)+'</b> em custos no período. A auditoria concorrente evitou <b>'+fmtB(vDes+vNeg)+'</b> — o equivalente a <b>'+fmtInt(totD)+' diárias hospitalares</b>. A desospitalização ('+desK.length+' altas para home care e clínica de transição) responde por <b>'+(vDes+vNeg?(100*vDes/(vDes+vNeg)).toFixed(0):'0')+'%</b> desse valor; as negativas de prorrogação de diárias ('+negK.length+' diárias negadas ou convertidas, análise de diárias do portal + glosas diretas) respondem por <b>'+(vDes+vNeg?(100*vNeg/(vDes+vNeg)).toFixed(0):'0')+'%</b>. As glosas na auditoria de contas de faturamento somam <b>'+fmtB0(vFat)+'</b>.';
+  if(mi<0){
+    const mMaxN=negMesV.indexOf(Math.max(...negMesV)); const mMaxF=fatGloV.indexOf(Math.max(...fatGloV));
+    exec+=' '+MES_LBL[mMaxN]+' concentra o maior volume de negativas ('+negMesV[mMaxN]+' diárias · '+fmtB0(negValV[mMaxN])+'); '+MES_LBL[mMaxF]+', a maior glosa de faturamento ('+fmtB0(fatGloV[mMaxF])+').';
+  }
+  document.getElementById('exec-box').innerHTML=exec;
+  if(compChart) compChart.destroy();
+  compChart=new Chart(document.getElementById('c-comp').getContext('2d'),{
+    type:'doughnut',
+    data:{labels:['Glosas no Faturamento','Desospitalização','Negativas de Prorrogação de Diárias'],datasets:[{data:[vFat,vDes,vNeg],backgroundColor:['#58595BCC','#B23E12CC','#F15A22CC'],borderColor:'#fff',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{display:false},donutLabels:{display:true},
+        tooltip:{callbacks:{label:c=>' '+c.label+': '+fmtB(c.parsed)+' ('+(vTot?(100*c.parsed/vTot).toFixed(1):'0').replace('.',',')+'%)'}}}}
+  });
+  const dimm=hex=>MESES.map((m,i)=>(mi<0||i===mi)?hex+'CC':hex+'26');
+  let acc=0; const acum=MESES.map((m,i)=>+(acc+=desValV[i]+negValV[i]+fatGloV[i]).toFixed(2));
+  if(mesChart) mesChart.destroy();
+  mesChart=new Chart(document.getElementById('c-mes').getContext('2d'),{
+    data:{labels:MES_LBL,datasets:[
+      {type:'bar',label:'Desospitalização',data:desValV,backgroundColor:dimm('#B23E12'),stack:'s',borderRadius:3},
+      {type:'bar',label:'Negativas de diárias',data:negValV,backgroundColor:dimm('#F15A22'),stack:'s',borderRadius:3},
+      {type:'bar',label:'Glosas no faturamento',data:fatGloV,backgroundColor:dimm('#58595B'),stack:'s',borderRadius:3},
+      {type:'line',label:'Acumulado no ano',data:acum,borderColor:'#232527',backgroundColor:'#232527',borderWidth:2.5,tension:.3,pointRadius:3,yAxisID:'y1'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      onClick:(e,els)=>{ if(els.length){ const i=els[0].index; setGlobalMes(GMES===MESES[i]?'all':MESES[i]); } },
+      onHover:(e,els)=>{ e.native.target.style.cursor=els.length?'pointer':'default'; },
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmtB0(c.parsed.y), footer:()=>'Clique para filtrar este mês no painel'}}},
+      scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{callback:v=>fmtB0(v),font:{size:10.5}}},
+        y1:{beginAtZero:true,position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>fmtB0(v),font:{size:10.5}}}}}
+  });
+}
+function syncSections(){
+  const mes=GMES, miS=mes==='all'?'all':String(MESES.indexOf(mes));
+  ['dh-op','mv-op','fat-op'].forEach(id=>{ const s=document.getElementById(id); if(s) s.value=GOP; });
+  ['dh-month','mv-month','nd-month'].forEach(id=>{ const s=document.getElementById(id); if(s) s.value=mes; });
+  const f=document.getElementById('fat-month'); if(f) f.value=miS;
+  renderDesosp(); renderMv(); renderNeg(mes); renderFat(); renderGlobal();
+}
+function setGlobalOp(v){ GOP=v; syncSections(); }
+function setGlobalMes(v){ GMES=v; const g=document.getElementById('g-month'); if(g) g.value=v; syncSections(); }
+(function(){
+  const so=document.getElementById('g-op'); so.appendChild(new Option('Ambas','all')); so.appendChild(new Option('Arcelor Mittal','2')); so.appendChild(new Option('Funssest','3')); so.value='all';
+  const sm=document.getElementById('g-month'); sm.appendChild(new Option('Todos (Jan–Nov/26)','all')); MESES.forEach((m,i)=>sm.appendChild(new Option(MES_LBL[i],m))); sm.value='all';
+})();
+renderGlobal();
+
+// ---- Desospitalização ----
+let dhChart=null;
+function desFiltered(op,mes){
+  return DESL.filter(x=>(op==='all'||String(x.op)===op)&&(mes==='all'||x.m===MESES.indexOf(mes)));
+}
+function renderDesosp(){
+  const op=document.getElementById('dh-op').value;
+  const mes=document.getElementById('dh-month').value;
+  const lista=desFiltered(op,mes);
+  document.getElementById('dh-total').textContent=lista.length;
+  document.getElementById('dh-hc').textContent=lista.filter(x=>x.tipo==='Home Care').length;
+  document.getElementById('dh-ct').textContent=lista.filter(x=>x.tipo==='Clínica de Transição').length;
+  document.getElementById('dh-diarias').textContent=lista.reduce((s,x)=>s+x.diarias_evitadas,0);
+  document.getElementById('dh-custo').textContent=fmtB(lista.reduce((s,x)=>s+x.custo_evitado,0));
+  document.getElementById('dh-chart-sub').textContent='Barras = diárias evitadas · linha = custo evitado (R$) · clique na barra do mês para ver os casos'+(op==='all'?'':' · '+OPN[op])+(mes==='all'?'':' · destaque: '+MES_LBL[MESES.indexOf(mes)]);
+  const base=desFiltered(op,'all');
+  const dd=MESES.map((_,i)=>base.filter(x=>x.m===i).reduce((s,x)=>s+x.diarias_evitadas,0));
+  const dc=MESES.map((_,i)=>+base.filter(x=>x.m===i).reduce((s,x)=>s+x.custo_evitado,0).toFixed(2));
+  if(dhChart) dhChart.destroy();
+  dhChart=new Chart(document.getElementById('chart-desosp').getContext('2d'),{
+    data:{labels:MES_LBL,datasets:[
+      {type:'bar',label:'Diárias evitadas',data:dd,backgroundColor:MESES.map(m=>(mes==='all'||m===mes)?'#B23E12CC':'#B23E1233'),borderColor:MESES.map(m=>(mes==='all'||m===mes)?'#B23E12':'#B23E1255'),borderWidth:1,borderRadius:4,yAxisID:'y'},
+      {type:'line',label:'Custo evitado (R$)',data:dc,borderColor:'#232527',backgroundColor:'#232527',borderWidth:2.5,tension:.3,pointRadius:4,yAxisID:'y1'}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      onClick:(e,els)=>{ if(els.length){ openDesospDetail(MESES[els[0].index]); } },
+      onHover:(e,els)=>{ e.native.target.style.cursor=els.length?'pointer':'default'; },
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>c.datasetIndex? ' Custo evitado: '+fmtB(c.parsed.y):' Diárias evitadas: '+c.parsed.y, footer:()=>'Clique para ver os casos deste mês'}}},
+      scales:{y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:'Diárias'}},
+              y1:{beginAtZero:true,position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>fmtB(v)}}}}
+  });
+}
+function openDesospDetail(mes){
+  const op=document.getElementById('dh-op').value;
+  const casos=desFiltered(op,mes||'all');
+  const label=(mes?MES_LBL[MESES.indexOf(mes)]:'Jan–Nov/2026')+(op==='all'?'':' · '+OPN[op]);
+  let h='<table class="det"><thead><tr><th>Paciente</th><th>Operadora</th><th>Hospital</th><th class="ctr">Destino</th><th>Acomodação</th><th class="ctr">Alta</th><th class="ctr">Diárias Evitadas</th><th class="num">Custo Evitado</th></tr></thead><tbody>';
+  casos.forEach(x=>{
+    const readm=x.regra.indexOf('Padrão')!==0;
+    const badge=x.tipo==='Clínica de Transição' ? '<span style="background:#E8EAF6;color:#3B3486;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">Clínica de Transição</span>' : (readm ? '<span style="background:#FDF0DC;color:#B07A1E;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">Readmissão Home Care</span>' : '<span style="background:#E3F2EA;color:#1F6B43;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap">Home Care</span>');
+    h+='<tr'+(readm?' style="background:#FDF8EE"':'')+'><td>'+x.paciente+'</td><td>'+OPN[x.op]+'</td><td>'+x.hospital+'</td><td class="ctr">'+badge+'</td><td>'+x.acomodacao+'</td><td class="ctr">'+x.alta+'</td><td class="ctr" style="font-weight:700">'+x.diarias_evitadas+'</td><td class="num">'+fmtB(x.custo_evitado)+'</td></tr>';
+  });
+  h+='<tr style="background:#F1F8FB"><td colspan="6" style="font-weight:800">TOTAL — '+casos.length+' caso(s)</td><td class="ctr" style="font-weight:800">'+casos.reduce((s,x)=>s+x.diarias_evitadas,0)+'</td><td class="num" style="font-weight:800">'+fmtB(casos.reduce((s,x)=>s+x.custo_evitado,0))+'</td></tr></tbody></table>';
+  abrirCE('Desospitalizações — '+label, casos.length+' caso(s) · custo evitado '+fmtB(casos.reduce((s,x)=>s+x.custo_evitado,0)), h);
+}
+(function(){
+  const so=document.getElementById('dh-op'); so.appendChild(new Option('Ambas','all')); so.appendChild(new Option('Arcelor Mittal','2')); so.appendChild(new Option('Funssest','3')); so.value='all';
+  const sel=document.getElementById('dh-month'); sel.appendChild(new Option('Todos (Jan–Nov/26)','all')); MESES.forEach((m,i)=>sel.appendChild(new Option(MES_LBL[i],m))); sel.value='all';
+  renderDesosp();
+})();
+
+// ---- Monitoramento ----
+let mvChart=null;
+function renderMv(){
+  const op=document.getElementById('mv-op').value;
+  const mes=document.getElementById('mv-month').value;
+  const M=MV[op];
+  const mi=mes==='all'?-1:MESES.indexOf(mes);
+  document.getElementById('mv-pac').textContent=fmtInt(mi<0?M.internados:M.pac[mi]);
+  document.getElementById('mv-vis').textContent=fmtInt(mi<0?M.vis.reduce((a,v)=>a+v,0):M.vis[mi]);
+  let mvAcc=0; const mvAcum=M.vis.map(v=>mvAcc+=v);
+  if(mvChart) mvChart.destroy();
+  mvChart=new Chart(document.getElementById('chart-mv').getContext('2d'),{
+  data:{labels:MES_LBL,datasets:[
+    {type:'bar',label:'Visitas no mês',data:M.vis,backgroundColor:MESES.map((m,i)=>(mi<0||i===mi)?'#F15A22CC':'#F15A2233'),borderRadius:4,yAxisID:'y',order:3},
+    {type:'bar',label:'Pacientes monitorados no mês',data:M.pac,backgroundColor:MESES.map((m,i)=>(mi<0||i===mi)?'#58595BCC':'#58595B33'),borderRadius:4,yAxisID:'y',order:3},
+    {type:'line',label:'Visitas acumuladas',data:mvAcum,borderColor:'#232527',backgroundColor:'#232527',borderWidth:2.5,tension:.3,pointRadius:3,yAxisID:'y1',order:1}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmtInt(c.parsed.y)}}},
+    scales:{x:{grid:{display:false}},y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:'no mês'}},
+      y1:{beginAtZero:true,position:'right',grid:{drawOnChartArea:false},ticks:{precision:0},title:{display:true,text:'acumulado'}}}}
+  });
+}
+(function(){
+  const so=document.getElementById('mv-op'); so.appendChild(new Option('Ambas','all')); so.appendChild(new Option('Arcelor Mittal','2')); so.appendChild(new Option('Funssest','3')); so.value='all';
+  const sm=document.getElementById('mv-month'); sm.appendChild(new Option('Todos (Jan–Nov/26)','all')); MESES.forEach((m,i)=>sm.appendChild(new Option(MES_LBL[i],m))); sm.value='all';
+  renderMv();
+})();
+
+// ---- Negativas ----
+let ndChart=null;
+function renderNeg(mes){
+  mes=mes||'all';
+  const base=negOf(GOP);
+  const opl=GOP==='all'?'':' · '+OPN[GOP];
+  document.getElementById('nd-negadas').textContent=base.length;
+  document.getElementById('nd-custo').textContent=fmtB(base.reduce((s,x)=>s+x[7],0));
+  const negMesV=MESES.map((_,i)=>base.filter(x=>x[0]===i).length);
+  const sel=mes==='all'?base:base.filter(x=>x[0]===MESES.indexOf(mes));
+  document.getElementById('nd-chart-sub').textContent='Quantidade de diárias negadas, mês a mês · clique na barra para ver os casos'+opl+(mes==='all'?'':' · '+MES_LBL[MESES.indexOf(mes)]+': '+sel.length+' diária(s)');
+  if(ndChart) ndChart.destroy();
+  ndChart=new Chart(document.getElementById('chart-neg').getContext('2d'),{
+    type:'bar',
+    data:{labels:MES_LBL,datasets:[{label:'Diárias negadas',data:negMesV,backgroundColor:MESES.map((m,i)=>(mes==='all'||m===mes)?'#F15A22CC':'#F15A2233'),borderColor:MESES.map((m,i)=>(mes==='all'||m===mes)?'#F15A22':'#F15A2255'),borderWidth:1,borderRadius:4,maxBarThickness:46}]},
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:20}},
+      onClick:(e,els)=>{ if(els.length){ openNegDetail(MESES[els[0].index]); } },
+      onHover:(e,els)=>{ e.native.target.style.cursor=els.length?'pointer':'default'; },
+      plugins:{legend:{display:false}, valueLabels:{display:true,color:'#26282A'},
+        tooltip:{callbacks:{label:c=>' Diárias negadas: '+c.parsed.y, footer:()=>'Clique para ver os casos deste mês'}}},
+      scales:{y:{beginAtZero:true,grace:'15%',ticks:{precision:0},title:{display:true,text:'diárias negadas'}},x:{grid:{display:false}}}}
+  });
+}
+function openNegDetail(mes){
+  const base=negOf(GOP);
+  const idx=mes?MESES.indexOf(mes):-1;
+  const casos=mes?base.filter(x=>x[0]===idx):base.slice();
+  const label=(mes?MES_LBL[idx]:'Jan–Nov/2026')+(GOP==='all'?'':' · '+OPN[GOP]);
+  let h='<table class="det"><thead><tr><th>Paciente</th><th>Operadora</th><th>Hospital</th><th class="ctr">Dia</th><th class="ctr">Indicação</th><th class="ctr">Decisão</th><th class="num">Custo Evitado</th></tr></thead><tbody>';
+  let tot=0;
+  casos.forEach(x=>{
+    tot+=x[7];
+    const dec=x[6]==='D'?'<span style="background:#E8EAF6;color:#3B3486;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">Glosa direta</span>':'<span style="background:#E3F2EA;color:#1F6B43;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">Negada</span>';
+    h+='<tr><td>'+x[2]+'</td><td>'+OPN[x[4]]+'</td><td>'+x[3]+'</td><td class="ctr">'+x[1]+'</td><td class="ctr">'+(x[5]===2?'Alta da UTI':'Alta hospitalar')+'</td><td class="ctr">'+dec+'</td><td class="num">'+fmtB(x[7])+'</td></tr>';
+  });
+  h+='<tr style="background:#F8F0E9"><td colspan="6" style="font-weight:800">TOTAL — '+casos.length+' diária(s) negada(s)</td><td class="num" style="font-weight:800">'+fmtB(tot)+'</td></tr></tbody></table>';
+  abrirCE('Negativas de Prorrogação de Diárias — '+label, casos.length+' diária(s) · custo evitado '+fmtB(tot), h);
+}
+(function(){ const sel=document.getElementById('nd-month'); sel.appendChild(new Option('Todos (Jan–Nov/26)','all')); MESES.forEach((m,i)=>sel.appendChild(new Option(MES_LBL[i],m))); sel.value='all'; renderNeg('all'); })();
+
+// ---- Faturamento ----
+let fatChart=null;
+function fatAgg(op,cat,mi){
+  const ops=op==='all'?['2','3']:[op];
+  const r=[0,0,0,0];
+  ops.forEach(o=>{
+    const cats=cat==='all'?Object.keys(FATD[o]):[cat];
+    cats.forEach(c=>FATD[o][c].forEach((x,i)=>{ if(mi<0||i===mi){ r[0]+=x[0];r[1]+=x[1];r[2]+=x[2];r[3]+=x[3]; } }));
+  });
+  return r.map(v=>+v.toFixed(2));
+}
+function updateHeader(op,cat,mi){
+  const all=op==='all'&&cat==='all'&&mi<0;
+  const desF=DESL.filter(x=>(op==='all'||String(x.op)===op)&&(mi<0||x.m===mi));
+  const negF=NEG.filter(x=>(op==='all'||String(x[4])===op)&&(mi<0||x[0]===mi));
+  const dM=+desF.reduce((s,x)=>s+x.custo_evitado,0).toFixed(2);
+  const nM=+negF.reduce((s,x)=>s+x[7],0).toFixed(2);
+  const incConc=(cat==='all'||cat==='1');
+  const f=fatAgg(op,cat,mi)[3];
+  const tot=(incConc?dM+nM:0)+f;
+  const lbl=(op==='all'?'ambas operadoras':OPN[op])+' · '+(cat==='all'?'todas as categorias':FATCATS[cat])+' · '+(mi<0?'Jan–Nov/2026':MES_LBL[mi]);
+  document.getElementById('k-total').textContent=fmtB0(tot);
+  document.getElementById('k-total-sub').textContent=all?'Jan–Nov/2026 · 3 frentes: desospitalização, negativas de diárias e glosas de faturamento':('filtro: '+lbl+(incConc?'':' · só glosas de faturamento'));
+  document.getElementById('k-des').textContent=fmtB0(incConc?dM:0);
+  document.getElementById('k-dia').textContent=fmtB0(incConc?nM:0);
+  document.getElementById('k-fat').textContent=fmtB0(f);
+  document.getElementById('k-fat-sub').textContent=all?('auditoria de contas · '+fmtInt(totContas)+' contas auditadas'):('auditoria de contas · '+lbl);
+}
+function renderFat(){
+  const op=document.getElementById('fat-op').value;
+  const cat=document.getElementById('fat-cat').value;
+  const mv=document.getElementById('fat-month').value;
+  const mi=mv==='all'?-1:+mv;
+  const t=fatAgg(op,cat,mi);
+  document.getElementById('fat-contas').textContent=fmtInt(t[0]);
+  document.getElementById('fat-cobrado').textContent=fmtB0(t[1]);
+  document.getElementById('fat-liberado').textContent=fmtB0(t[2]);
+  document.getElementById('fat-glosa').textContent=fmtB0(t[3]);
+  document.getElementById('fat-pct').textContent=t[1]?(100*t[3]/t[1]).toFixed(2).replace('.',',')+'%':'—';
+  const idx=mi<0?MESES.map((_,i)=>i):[mi];
+  const ops=op==='all'?['2','3']:[op];
+  const serie=k=>idx.map(i=>+ops.reduce((s,o)=>s+(cat==='all'?Object.keys(FATD[o]).reduce((a,c)=>a+FATD[o][c][i][k],0):FATD[o][cat][i][k]),0).toFixed(2));
+  const cob=serie(1), lib=serie(2), glo=serie(3);
+  if(fatChart) fatChart.destroy();
+  fatChart=new Chart(document.getElementById('chart-fat').getContext('2d'),{
+    data:{labels:idx.map(i=>MES_LBL[i]),datasets:[
+      {type:'bar',label:'Cobrado',data:cob,backgroundColor:'#58595BCC',borderRadius:3},
+      {type:'bar',label:'Liberado',data:lib,backgroundColor:'#2E8B57CC',borderRadius:3},
+      {type:'line',label:'Glosa',data:glo,borderColor:'#F15A22',backgroundColor:'#F15A22',borderWidth:2.5,pointRadius:4,pointHoverRadius:6,tension:.3,yAxisID:'y1'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      onClick:(e,els)=>{ if(!els.length) return; const i=els[0].index; const sel=document.getElementById('fat-month'); const cur=sel.value; sel.value=(cur==='all'?String(idx[i]):'all'); renderFat(); },
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmtB(c.parsed.y)}}},
+      scales:{x:{grid:{display:false}},
+        y:{beginAtZero:true,ticks:{callback:v=>fmtB0(v)}},
+        y1:{beginAtZero:true,position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>fmtB0(v)},grace:'15%'}}}
+  });
+  updateHeader(op,cat,mi);
+}
+(function(){
+  const so=document.getElementById('fat-op'); so.appendChild(new Option('Ambas','all')); so.appendChild(new Option('Arcelor Mittal','2')); so.appendChild(new Option('Funssest','3')); so.value='all';
+  const sc=document.getElementById('fat-cat'); sc.appendChild(new Option('Todas','all'));
+  Object.keys(FATCATS).forEach(c=>sc.appendChild(new Option(FATCATS[c],c))); sc.value='all';
+  const sm=document.getElementById('fat-month'); sm.appendChild(new Option('Todos (Jan–Nov/26)','all'));
+  MESES.forEach((m,i)=>sm.appendChild(new Option(MES_LBL[i],String(i)))); sm.value='all';
+  renderFat();
+})();
+
+// ---- expandir gráficos ----
+const XPSRC={comp:()=>compChart,mes:()=>mesChart,desosp:()=>dhChart,mv:()=>mvChart,neg:()=>ndChart,fat:()=>fatChart};
+const XPTIT={comp:'Composição do Custo Evitado',mes:'Custo Evitado por Mês',desosp:'Desospitalização — Diárias Evitadas por Mês',mv:'Monitoramento da Auditoria — Visão Geral do Período',neg:'Negativas de Prorrogação de Diárias — Diárias Negadas por Mês',fat:'Faturamento — Auditoria de Contas'};
+let xpChart=null;
+function expandChart(k){
+  const src=XPSRC[k](); if(!src) return;
+  document.getElementById('xp-title').textContent=XPTIT[k];
+  document.getElementById('xp-modal').classList.add('active');
+  if(xpChart){ xpChart.destroy(); xpChart=null; }
+  xpChart=new Chart(document.getElementById('xp-canvas').getContext('2d'),{type:src.config.type,data:src.config.data,options:src.config.options});
+}
+function fecharXP(){ if(xpChart){ xpChart.destroy(); xpChart=null; } document.getElementById('xp-modal').classList.remove('active'); }
+</script>
+</body>
+</html>
